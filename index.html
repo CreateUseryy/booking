@@ -1,0 +1,1216 @@
+<!doctype html>
+<html lang="ko" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="google" content="notranslate">
+<title>예약 · 고객 관리</title>
+<script src="license-config.js"></script>
+<style>
+  :root { --main:#2F5597; --bg:#F4F6FA; --line:#E1E6EF; --red:#D93025; --green:#2E7D32; --orange:#C55A11; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif; background:var(--bg); color:#222; font-size:14px; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--main); background:var(--main); color:#fff; border-radius:6px; padding:7px 14px; }
+  button.ghost { background:#fff; color:var(--main); }
+  button.danger { background:#fff; color:var(--red); border-color:var(--red); }
+  button.ok { background:var(--green); border-color:var(--green); }
+  button.sm { padding:3px 9px; font-size:12px; }
+  input, select, textarea { font:inherit; border:1px solid #C9D1DF; border-radius:6px; padding:7px 8px; background:#fff; min-width:0; }
+  input.num { text-align:right; }
+  .hidden { display:none !important; }
+  .sp { flex:1; }
+  .red { color:var(--red); } .green { color:var(--green); } .orange { color:var(--orange); }
+
+  #gate { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .gate-card { background:#fff; border-radius:14px; box-shadow:0 6px 30px rgba(0,0,0,.08); padding:36px; width:100%; max-width:460px; text-align:center; }
+  .gate-card h1 { color:var(--main); margin:0 0 6px; font-size:24px; }
+  .gate-card p { color:#666; margin:0 0 22px; line-height:1.6; }
+  .gate-card input { width:100%; padding:12px; font-family:Consolas,monospace; font-size:13px; }
+  .gate-card button { width:100%; margin-top:12px; padding:12px; font-size:15px; }
+  #gateMsg { color:var(--red); min-height:20px; margin-top:12px; font-size:13px; }
+
+  header { background:var(--main); color:#fff; padding:12px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  header h1 { font-size:18px; margin:0; }
+  .tabs button { background:transparent; border-color:rgba(255,255,255,.5); margin-left:4px; }
+  .tabs button.on { background:#fff; color:var(--main); }
+  main { padding:16px 20px; max-width:1300px; margin:0 auto; }
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+  .panel { background:#fff; border-radius:10px; padding:14px 16px; border:1px solid var(--line); margin-bottom:12px; }
+  .panel h2 { font-size:15px; margin:0 0 10px; color:var(--main); display:flex; align-items:center; gap:8px; }
+  .hint { color:#777; font-size:12px; line-height:1.6; margin:6px 0 0; }
+  .empty { color:#999; text-align:center; padding:22px; }
+  .cards { display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:12px; }
+  .card { background:#fff; border-radius:10px; padding:11px 14px; border:1px solid var(--line); }
+  .card .l { color:#777; font-size:12px; }
+  .card .v { font-size:19px; font-weight:bold; margin-top:4px; white-space:nowrap; }
+  .card .s { font-size:12px; color:#777; margin-top:2px; }
+  .card.click { cursor:pointer; } .card.click:hover { border-color:#AFC3E6; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+
+  table.list { width:100%; border-collapse:collapse; font-size:13px; }
+  table.list th { background:var(--main); color:#fff; padding:6px; font-weight:normal; white-space:nowrap; }
+  table.list td { border-bottom:1px solid var(--line); padding:5px 6px; }
+  table.list td.n { text-align:right; white-space:nowrap; }
+  table.list td.c { text-align:center; white-space:nowrap; }
+  table.list td.b { width:1%; white-space:nowrap; }
+  table.list tr.sum td { font-weight:bold; background:#F0F3F9; }
+  table.list tr.click { cursor:pointer; } table.list tr.click:hover td { background:#F5F8FD; }
+  table.list tr.dim td { color:#999; }
+  .tag { display:inline-block; font-size:11px; padding:1px 8px; border-radius:10px; background:#EEF2F8; color:#333; white-space:nowrap; }
+  .tag.book { background:#E3ECF9; color:#1F3864; } .tag.done { background:#E3F1E5; color:var(--green); }
+  .tag.noshow { background:#FBDAD7; color:var(--red); } .tag.cancel { background:#ECEEF2; color:#777; }
+  .tag.due { background:#FFF2CC; color:#7A5B00; } .tag.birth { background:#FCE4EC; color:#AD1457; } .tag.pre { background:#EDE7F6; color:#5B3A8C; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; vertical-align:-1px; }
+  .wrapx { overflow-x:auto; }
+  label.f, div.f { display:block; font-size:12px; color:#555; margin-bottom:9px; }
+  label.f > input, label.f > select, label.f > textarea { display:block; width:100%; margin-top:3px; font-size:14px; }
+  .f2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .f3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .f4 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:10px; }
+  .info { background:#F0F3F9; border-radius:8px; padding:9px 12px; font-size:13px; margin:-2px 0 10px; line-height:1.6; }
+  .seg { display:flex; gap:0; margin:3px 0 0; }
+  .seg button { flex:1; border-radius:0; background:#fff; color:#555; border-color:#C9D1DF; padding:7px 0; }
+  .seg button:first-child { border-radius:6px 0 0 6px; } .seg button:last-child { border-radius:0 6px 6px 0; }
+  .seg button.on[data-st="book"] { background:#2F5597; color:#fff; border-color:#2F5597; }
+  .seg button.on[data-st="done"] { background:#2E7D32; color:#fff; border-color:#2E7D32; }
+  .seg button.on[data-st="noshow"] { background:#D93025; color:#fff; border-color:#D93025; }
+  .seg button.on[data-st="cancel"] { background:#7F7F7F; color:#fff; border-color:#7F7F7F; }
+
+  /* 예약표 */
+  .calnav { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .calnav .ttl { font-size:18px; font-weight:bold; min-width:210px; text-align:center; }
+  .calwrap { overflow-x:auto; }
+  .calhead, .calbody { display:grid; }
+  .calhead > div { text-align:center; padding:7px 4px; font-weight:bold; font-size:13px; border-bottom:1px solid var(--line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .calhead > div.hd { cursor:pointer; } .calhead > div.hd:hover { background:#F5F8FD; }
+  .calhead .today { color:#fff; background:var(--main) !important; border-radius:6px 6px 0 0; }
+  .calhead .sun { color:var(--red); } .calhead .sat { color:#2F5597; }
+  .calhead small { font-weight:normal; color:#888; font-size:11px; } .calhead .today small { color:#dbe6f6; }
+  .tcol { position:relative; }
+  .tcol span { position:absolute; right:6px; font-size:11px; color:#888; margin-top:1px; }
+  .ccol { position:relative; border-left:1px solid var(--line); cursor:copy; }
+  .ccol.past { background-color:#FAFAFB; }
+  .bk { position:absolute; border-radius:5px; padding:2px 5px; font-size:11.5px; line-height:1.3; color:#fff; overflow:hidden; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.18); z-index:2; }
+  .bk:hover { z-index:4; box-shadow:0 2px 8px rgba(0,0,0,.3); }
+  .bk b { font-size:12px; }
+  .bk.done { opacity:.55; }
+  .bk.noshow { background:#fff !important; color:var(--red); border:2px dashed var(--red); }
+  .bk.cancel { background:#E9ECF1 !important; color:#888; text-decoration:line-through; box-shadow:none; }
+  .nowline { position:absolute; left:0; right:0; height:2px; background:#D93025; z-index:3; pointer-events:none; }
+  .nowline::before { content:""; position:absolute; left:-4px; top:-3px; width:8px; height:8px; border-radius:50%; background:#D93025; }
+
+  /* 차트 */
+  .chart svg { width:100%; height:auto; display:block; }
+  .hbar { display:grid; grid-template-columns:120px 1fr 130px; gap:8px; align-items:center; margin:5px 0; font-size:13px; }
+  .hbar > span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hbar .bar { height:16px; background:#EEF2F8; border-radius:4px; overflow:hidden; }
+  .hbar .bar i { display:block; height:100%; border-radius:4px; }
+  .hbar .v { text-align:right; white-space:nowrap; }
+
+  /* 모달 */
+  .modal { position:fixed; inset:0; background:rgba(20,30,50,.45); display:flex; align-items:flex-start; justify-content:center; padding:40px 16px; z-index:50; overflow-y:auto; }
+  .mbox { background:#fff; border-radius:12px; width:100%; max-width:760px; padding:20px 22px; box-shadow:0 10px 40px rgba(0,0,0,.2); }
+  .mbox h3 { margin:0 0 12px; color:var(--main); font-size:18px; display:flex; align-items:center; gap:8px; }
+  .kv { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px; }
+  .kv div { background:#F0F3F9; border-radius:8px; padding:8px 10px; font-size:12px; color:#666; }
+  .kv b { display:block; font-size:16px; color:#222; margin-top:2px; }
+  .msg { display:grid; grid-template-columns:1fr auto; gap:8px; align-items:start; padding:8px 0; border-bottom:1px solid var(--line); }
+  .msg textarea { width:100%; font-size:13px; resize:vertical; }
+  #toast { position:fixed; left:50%; bottom:30px; transform:translateX(-50%) translateY(20px); background:#222; color:#fff; padding:10px 18px; border-radius:20px; font-size:13px; opacity:0; transition:.2s; pointer-events:none; z-index:99; }
+  #toast.on { opacity:.92; transform:translateX(-50%); }
+
+  /* 설정 */
+  .setrow { display:grid; gap:6px; margin-bottom:6px; align-items:center; }
+  .setrow.staff { grid-template-columns:1fr 60px auto; }
+  .setrow.menu { grid-template-columns:90px 1fr 80px 100px 90px auto; }
+  .setrow input[type=color] { padding:2px; height:34px; }
+  .print-title { display:none; }
+  #sheet { display:none; }
+
+  @media (max-width:1000px) { .cards { grid-template-columns:repeat(3,1fr); } .grid2, .grid3 { grid-template-columns:1fr; } main { padding:12px; } .kv { grid-template-columns:1fr 1fr; } .setrow.menu { grid-template-columns:1fr 1fr 1fr; } }
+  @media print {
+    @page { size:A4; margin:12mm; }
+    body { background:#fff; font-size:11px; }
+    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #gate, header, .toolbar, .hint, .noprint, .modal, #toast { display:none !important; }
+    main { padding:0; max-width:none; }
+    .print-title { display:block; font-size:20px; margin:0 0 10px; }
+    .panel { break-inside:avoid; border-color:#ccc; }
+    .cards { grid-template-columns:repeat(3,1fr); }
+    table.list { font-size:11px; } table.list tr { break-inside:avoid; }
+    body.psheet #app { display:none !important; }
+    body.psheet #sheet { display:block; }
+  }
+  #sheet h1 { font-size:20px; margin:0 0 4px; } #sheet .sub { color:#555; margin:0 0 10px; font-size:12px; }
+  #sheet table { width:100%; border-collapse:collapse; font-size:11.5px; margin-bottom:14px; }
+  #sheet th, #sheet td { border:1px solid #888; padding:6px; }
+  #sheet th { background:#DDEBF7; } #sheet td.n { text-align:right; } #sheet td.blank { width:60px; }
+  #sheet h2 { font-size:14px; margin:14px 0 6px; }
+</style>
+</head>
+<body>
+
+<div id="gate" class="hidden">
+  <div class="gate-card">
+    <h1>예약 · 고객 관리</h1>
+    <p>구매 시 받은 <b>라이선스 키</b>를 입력해 주세요.<br>한 번 입력하면 이 브라우저에서는 다시 묻지 않아요.</p>
+    <input id="keyInput" placeholder="라이선스 키 붙여넣기" autocomplete="off" spellcheck="false">
+    <button id="keyBtn">확인</button>
+    <div id="gateMsg"></div>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <h1 id="hTitle">예약 · 고객 관리</h1>
+    <div class="tabs">
+      <button data-tab="cal" class="on">예약표</button>
+      <button data-tab="cust">고객</button>
+      <button data-tab="stat">매출 · 통계</button>
+      <button data-tab="settings">설정</button>
+    </div>
+  </header>
+  <main>
+    <!-- 예약표 -->
+    <section id="tab-cal">
+      <div class="cards" id="cCards"></div>
+      <div class="panel">
+        <div class="toolbar calnav">
+          <button class="ghost" id="cPrev">◀</button>
+          <span class="ttl" id="cTitle"></span>
+          <button class="ghost" id="cNext">▶</button>
+          <button class="ghost" id="cToday">오늘</button>
+          <input type="date" id="cDate" title="날짜로 이동">
+          <span class="seg" id="cView" style="width:130px;margin:0"><button data-v="day">일간</button><button data-v="week">주간</button></span>
+          <span class="sp"></span>
+          <button class="ghost" id="cMsg">예약 안내 문자</button>
+          <button class="ghost" id="cPrint">예약표 인쇄</button>
+          <button id="cAdd">+ 예약 추가</button>
+        </div>
+        <div class="calwrap"><div id="cal"></div></div>
+        <p class="hint">빈 칸을 누르면 그 시간에 예약이 추가되고, 예약을 누르면 수정 · 완료 · 노쇼 처리를 할 수 있어요. 주간 보기에서 날짜 제목을 누르면 그날의 일간 보기로 바뀌어요.
+          <span class="tag book">예약</span> <span class="tag done">완료</span> <span class="tag noshow">노쇼</span> <span class="tag cancel">취소</span></p>
+      </div>
+      <div class="panel wrapx"><h2 id="dTitle"></h2><div id="dList"></div></div>
+    </section>
+
+    <!-- 고객 -->
+    <section id="tab-cust" class="hidden">
+      <div class="toolbar">
+        <input id="uQ" placeholder="이름 · 연락처 · 메모 검색" style="width:200px">
+        <select id="uF">
+          <option value="">전체 고객</option>
+          <option value="due">연락할 고객 (재방문 시기 지남)</option>
+          <option value="birth">이번 달 생일</option>
+          <option value="pre">정액권 잔액 있음</option>
+          <option value="noshow">노쇼 이력 있음</option>
+          <option value="new">최근 30일 신규</option>
+        </select>
+        <select id="uS"><option value="last">최근 방문순</option><option value="visits">방문 많은 순</option><option value="spent">누적 금액 순</option><option value="name">이름순</option><option value="since">오래 안 온 순</option></select>
+        <span class="sp"></span>
+        <button class="ghost" id="uCopyAll">문자 문구 모두 복사</button>
+        <button class="ghost" id="uBulk">엑셀에서 붙여넣어 등록</button>
+        <button class="ghost" id="uCsv">고객 목록 CSV</button>
+        <button id="uAdd">+ 고객 추가</button>
+      </div>
+      <div id="uSum" class="hint" style="margin:0 0 8px"></div>
+      <div class="panel wrapx"><div id="uList"></div>
+        <p class="hint">'연락할 고객'은 마지막 시술의 재방문 주기(설정 → 시술 메뉴)가 지났는데 다음 예약이 없는 고객이에요. 문구 복사 버튼으로 안내 문자를 만들어 휴대폰 문자 · 카카오톡에 붙여넣어 보내세요.</p></div>
+    </section>
+
+    <!-- 매출 · 통계 -->
+    <section id="tab-stat" class="hidden">
+      <div class="toolbar">
+        <input type="date" id="rFrom"> ~ <input type="date" id="rTo">
+        <button class="ghost sm" data-rq="this">이번 달</button><button class="ghost sm" data-rq="last">지난달</button><button class="ghost sm" data-rq="3m">최근 3개월</button><button class="ghost sm" data-rq="year">올해</button>
+        <span class="sp"></span>
+        <button class="ghost" id="rCsv">예약 내역 CSV</button>
+        <button id="rPrint">보고서 인쇄 · PDF</button>
+      </div>
+      <h1 class="print-title" id="rTitle"></h1>
+      <div class="cards" id="rCards"></div>
+      <div class="panel chart noprint"><h2>월별 매출 (최근 12개월)</h2><div id="rChart"></div></div>
+      <div class="grid3">
+        <div class="panel"><h2>시술별 매출</h2><div id="rMenu"></div></div>
+        <div class="panel"><h2>결제수단별</h2><div id="rPay"></div></div>
+        <div class="panel"><h2>요일별 방문</h2><div id="rDow"></div></div>
+      </div>
+      <div class="panel wrapx"><h2>담당자별 실적</h2><div id="rStaff"></div>
+        <p class="hint">시술 매출 = 완료된 예약 금액 합계(정액권 차감분 포함). 실제 입금 = 시술 매출 − 정액권 사용분 + 정액권 충전 결제액. 노쇼율 = 노쇼 ÷ (완료 + 노쇼).</p></div>
+    </section>
+
+    <!-- 설정 -->
+    <section id="tab-settings" class="hidden">
+      <div class="grid2">
+        <div class="panel">
+          <h2>기본 정보</h2>
+          <label class="f">상호 (화면 · 문자 · 인쇄물에 표시)<input data-s="shop" maxlength="40"></label>
+          <div class="f3">
+            <label class="f">영업 시작<input type="time" data-s="open" step="1800"></label>
+            <label class="f">영업 종료<input type="time" data-s="close" step="1800"></label>
+            <label class="f">예약표 칸 간격<select data-s="step"><option value="15">15분</option><option value="30">30분</option><option value="60">1시간</option></select></label>
+          </div>
+          <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="sHideCancel"> 예약표에서 취소된 예약 숨기기</label>
+          <h2 style="margin-top:16px">담당자 <span class="sp"></span><button class="ghost sm" id="stAdd">+ 추가</button></h2>
+          <div id="stList"></div>
+          <p class="hint">혼자 운영하면 한 명만 두면 돼요. 일간 보기에서 담당자마다 칸이 나뉘어요.</p>
+        </div>
+        <div class="panel">
+          <h2>문자 문구</h2>
+          <p class="hint" style="margin:-4px 0 8px">넣을 수 있는 말: {상호} {이름} {날짜} {시간} {시술} {담당} {경과}(마지막 방문 후 지난 일수)</p>
+          <label class="f">예약 안내<textarea data-s="tplRemind" rows="3" maxlength="300"></textarea></label>
+          <label class="f">재방문 안내<textarea data-s="tplRevisit" rows="3" maxlength="300"></textarea></label>
+          <label class="f">생일 축하<textarea data-s="tplBirth" rows="2" maxlength="300"></textarea></label>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>시술 메뉴 <span class="sp"></span><button class="ghost sm" id="mnAdd">+ 추가</button></h2>
+        <div class="setrow menu" style="font-size:12px;color:#777"><span>분류</span><span>시술명</span><span>소요(분)</span><span>가격(원)</span><span>재방문 주기(일)</span><span></span></div>
+        <div id="mnList"></div>
+        <p class="hint">예약할 때 시술을 고르면 소요 시간과 가격이 자동으로 들어가요. 재방문 주기를 넣어 두면 그 기간이 지난 고객을 '연락할 고객'으로 모아 줘요(0이면 사용 안 함).</p>
+      </div>
+      <div class="panel">
+        <h2>데이터 백업</h2>
+        <p class="hint">데이터는 서버가 아니라 <b>지금 사용하는 이 브라우저에만</b> 저장돼요. 고객 정보가 들어 있으니 가끔 백업 파일을 받아 안전한 곳에 보관해 주세요.</p>
+        <div class="toolbar" style="margin-top:10px">
+          <button class="ghost" id="bExport">백업 파일 받기 (.json)</button>
+          <button class="ghost" id="bImport">백업 파일 불러오기</button>
+          <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+        </div>
+      </div>
+      <div class="panel">
+        <h2>라이선스 · 초기화</h2>
+        <p class="hint">라이선스 ID: <b id="licId"></b></p>
+        <div class="toolbar">
+          <button class="danger" id="bLogout">이 브라우저에서 라이선스 해제</button>
+          <button class="danger" id="bWipeBk">예약 기록만 모두 삭제</button>
+          <button class="danger" id="bWipeAll">고객까지 전체 삭제</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <!-- 다른 도구 둘러보기 (도구 모음 페이지 연결) -->
+  <div class="xstore"><a href="https://createuseryy.github.io/?from=booking" target="_blank" rel="noopener">개발과제작의 다른 업무 도구 둘러보기 ↗</a></div>
+  <style>
+    .xstore { max-width:1100px; margin:36px auto 24px; padding:16px 16px 0; border-top:1px solid #e3e7ee; text-align:center; font-size:12.5px; }
+    .xstore a { display:inline-block; color:#8a94a6; text-decoration:none; padding:6px 14px; border:1px solid #dde2ea; border-radius:16px; background:transparent; }
+    .xstore a:hover { color:#2F5597; border-color:#2F5597; background:#f3f6fb; }
+    @media print { .xstore { display:none !important; } }
+  </style>
+</div>
+
+<div id="modal" class="modal hidden"><div class="mbox" id="mBody"></div></div>
+<div id="sheet"></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   1. 라이선스 검증 (Ed25519 서명 검증 — 공개키만 포함, 비밀키 없음)
+   ===================================================================== */
+const LS_LIC = "bk_license_v1", LS_DATA = "bk_data_v1", LS_REV = "bk_revoked_cache_v1";
+
+const P = 2n ** 255n - 19n;
+const Q = 2n ** 252n + 27742317777372353535851937790883648493n;
+const mod = (a, m = P) => { const r = a % m; return r >= 0n ? r : r + m; };
+function powm(b, e, m = P) { let r = 1n; b = mod(b, m); while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; } return r; }
+const inv = x => powm(x, P - 2n);
+const D = mod(-121665n * inv(121666n));
+const SQRT_M1 = powm(2n, (P - 1n) / 4n);
+function ptAdd(a, b) {
+  const A = mod((a[1] - a[0]) * (b[1] - b[0])), B = mod((a[1] + a[0]) * (b[1] + b[0]));
+  const C = mod(2n * a[3] * b[3] * D), DD = mod(2n * a[2] * b[2]);
+  const E = B - A, F = DD - C, G = DD + C, H = B + A;
+  return [mod(E * F), mod(G * H), mod(F * G), mod(E * H)];
+}
+function ptMul(s, pt) { let r = [0n, 1n, 1n, 0n]; while (s > 0n) { if (s & 1n) r = ptAdd(r, pt); pt = ptAdd(pt, pt); s >>= 1n; } return r; }
+function recoverX(y, sign) {
+  if (y >= P) return null;
+  const x2 = mod((y * y - 1n) * inv(D * y * y + 1n));
+  if (x2 === 0n) return sign ? null : 0n;
+  let x = powm(x2, (P + 3n) / 8n);
+  if (mod(x * x - x2) !== 0n) x = mod(x * SQRT_M1);
+  if (mod(x * x - x2) !== 0n) return null;
+  if (Number(x & 1n) !== sign) x = P - x;
+  return x;
+}
+const GY = mod(4n * inv(5n)), GX = recoverX(GY, 0), BASE = [GX, GY, 1n, mod(GX * GY)];
+function leInt(b) { let r = 0n; for (let i = b.length - 1; i >= 0; i--) r = (r << 8n) | BigInt(b[i]); return r; }
+function decompress(b) {
+  let y = leInt(b); const sign = Number(y >> 255n); y &= (1n << 255n) - 1n;
+  const x = recoverX(y, sign); return x === null ? null : [x, y, 1n, mod(x * y)];
+}
+function ptEq(a, b) { return mod(a[0] * b[2] - b[0] * a[2]) === 0n && mod(a[1] * b[2] - b[1] * a[2]) === 0n; }
+async function edVerify(pub, msg, sig) {
+  if (pub.length !== 32 || sig.length !== 64) return false;
+  const A = decompress(pub), R = decompress(sig.slice(0, 32));
+  if (!A || !R) return false;
+  const s = leInt(sig.slice(32)); if (s >= Q) return false;
+  const buf = new Uint8Array(64 + msg.length);
+  buf.set(sig.slice(0, 32), 0); buf.set(pub, 32); buf.set(msg, 64);
+  const h = mod(leInt(new Uint8Array(await crypto.subtle.digest("SHA-512", buf))), Q);
+  return ptEq(ptMul(s, BASE), ptAdd(R, ptMul(h, A)));
+}
+function b64uDec(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+function hexBytes(h) { const a = new Uint8Array(h.length / 2); for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
+async function fetchRevoked() {
+  try {
+    const r = await fetch("revoked.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw new Error();
+    const j = await r.json();
+    const list = Array.isArray(j.revoked) ? j.revoked.map(String) : [];
+    localStorage.setItem(LS_REV, JSON.stringify(list));
+    return list;
+  } catch (e) {
+    try { return JSON.parse(localStorage.getItem(LS_REV) || "[]"); } catch (_) { return []; }
+  }
+}
+async function checkLicense(key) {
+  key = (key || "").replace(/\s+/g, "");
+  const BAD = "라이선스 키 형식이 올바르지 않아요.";
+  const parts = key.split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return { ok: false, msg: BAD };
+  let payload, sig;
+  try { payload = b64uDec(parts[0]); sig = b64uDec(parts[1]); } catch (e) { return { ok: false, msg: BAD }; }
+  if (!window.LICENSE_PUBLIC_KEY) return { ok: false, msg: "설정 파일(license-config.js)을 찾을 수 없어요." };
+  if (!window.crypto || !crypto.subtle) return { ok: false, msg: "https:// 주소로 접속해 주세요." };
+  let valid = false;
+  try { valid = await edVerify(hexBytes(window.LICENSE_PUBLIC_KEY), payload, sig); } catch (e) { valid = false; }
+  if (!valid) return { ok: false, msg: "유효하지 않은 라이선스 키예요." };
+  const id = new TextDecoder().decode(payload).split("|")[0];
+  const revoked = await fetchRevoked();
+  if (revoked.includes(id)) return { ok: false, msg: "사용이 중지된 라이선스예요. 판매자에게 문의해 주세요." };
+  return { ok: true, id, key };
+}
+
+
+/* ---- 기기 1대 인증: 키 하나는 "마지막으로 인증한 기기"에서만 사용 ---- */
+const LOCK_API = "https://license-lock.devmake.workers.dev/";
+const LOCK_P = "booking";
+const LS_TOK = LS_LIC + "_device";
+let appStarted = false, lockId = null, lastLockCheck = 0;
+const MOVED_MSG = "다른 기기에서 이 키로 인증해서 여기서는 사용이 멈췄어요. 이 기기에서 계속 쓰려면 [확인]을 누르세요. (입력한 데이터는 그대로 있어요)";
+async function lockCall(path, body) {
+  const r = await fetch(LOCK_API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return await r.json();
+}
+async function lockActivate(key) {
+  try {
+    const j = await lockCall("activate", { p: LOCK_P, key });
+    if (j.ok && j.token) { localStorage.setItem(LS_TOK, j.token); return { ok: true }; }
+    return { ok: false, msg: j.msg || "기기 인증에 실패했어요." };
+  } catch (e) { return { ok: false, msg: "인증 서버에 연결할 수 없어요. 인터넷 연결을 확인하고 다시 시도해 주세요." }; }
+}
+async function lockCheck(id) {
+  const t = localStorage.getItem(LS_TOK);
+  if (!t) return "none";
+  try { const j = await lockCall("check", { p: LOCK_P, id, token: t }); return j.ok ? "ok" : (j.reason || "moved"); }
+  catch (e) { return "ok"; } /* 서버 연결 실패 시에는 잠그지 않음 */
+}
+function lockOut(msg) { $("keyInput").value = localStorage.getItem(LS_LIC) || ""; showGate(msg); }
+function lockWatch(id) {
+  lockId = id;
+  const run = async () => {
+    if (document.hidden || Date.now() - lastLockCheck < 60000) return;
+    lastLockCheck = Date.now();
+    if (await lockCheck(lockId) === "moved") lockOut(MOVED_MSG);
+  };
+  document.addEventListener("visibilitychange", run);
+  window.addEventListener("focus", run);
+  setInterval(run, 5 * 60000);
+}
+
+const $ = id => document.getElementById(id);
+function showGate(msg) { $("app").classList.add("hidden"); $("gate").classList.remove("hidden"); $("gateMsg").textContent = msg || ""; }
+async function submitKey() {
+  $("keyBtn").disabled = true; $("gateMsg").style.color = "#777"; $("gateMsg").textContent = "확인 중…";
+  const r = await checkLicense($("keyInput").value);
+  if (!r.ok) { $("keyBtn").disabled = false; $("gateMsg").style.color = ""; $("gateMsg").textContent = r.msg; return; }
+  $("gateMsg").textContent = "이 기기를 인증하는 중…";
+  const a = await lockActivate(r.key);
+  $("keyBtn").disabled = false; $("gateMsg").style.color = "";
+  if (!a.ok) { $("gateMsg").textContent = a.msg; return; }
+  localStorage.setItem(LS_LIC, r.key);
+  if (appStarted) { location.reload(); return; }
+  appStarted = true; lastLockCheck = Date.now(); lockWatch(r.id); startApp(r.id);
+}
+$("keyBtn").onclick = submitKey;
+$("keyInput").addEventListener("keydown", e => { if (e.key === "Enter") submitKey(); });
+async function boot() {
+  const k = localStorage.getItem(LS_LIC);
+  if (!k) return showGate("");
+  const r = await checkLicense(k);
+  if (r.ok) {
+    const s = await lockCheck(r.id);
+    if (s === "none") return lockOut("이 기기 인증이 필요해요. [확인]을 눌러 주세요.");
+    if (s === "moved") return lockOut(MOVED_MSG);
+    appStarted = true; lastLockCheck = Date.now(); lockWatch(r.id); return startApp(r.id);
+  }
+  localStorage.removeItem(LS_LIC);
+  showGate(r.msg);
+}
+
+/* =====================================================================
+   2. 데이터 · 도우미
+   ===================================================================== */
+const DAY = 86400000;
+const COLORS = ["#2F5597", "#C55A11", "#548235", "#7030A0", "#1F9E89", "#BF9000", "#D93025", "#7F7F7F"];
+const dn = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d) / DAY; };
+const ds = n => new Date(n * DAY).toISOString().slice(0, 10);
+const todayN = () => { const t = new Date(); return Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / DAY; };
+const today = () => ds(todayN());
+const nowMin = () => { const t = new Date(); return t.getHours() * 60 + t.getMinutes(); };
+const dow = n => new Date(n * DAY).getUTCDay();
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
+const isTime = s => /^\d{2}:\d{2}$/.test(s || "");
+const num = v => { const n = parseFloat(String(v ?? "").replace(/[,\s원]/g, "")); return isFinite(n) ? n : 0; };
+const won = n => Math.round(n).toLocaleString("ko-KR");
+const man = n => { const a = Math.abs(n); return a >= 10000 ? (Math.round(n / 1000) / 10).toLocaleString("ko-KR") + "만" : won(n); };
+const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : 0;
+const ymOf = s => s.slice(0, 7);
+const ymAdd = (ym, d) => { const [y, m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m - 1 + d, 1)).toISOString().slice(0, 7); };
+const monthEnd = ym => ds(dn(ymAdd(ym, 1) + "-01") - 1);
+const tm = s => { const [h, m] = String(s).split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const tf = n => String(Math.floor(n / 60)).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0");
+const WD = "일월화수목금토";
+const dLabel = s => `${+s.slice(5, 7)}월 ${+s.slice(8)}일(${WD[dow(dn(s))]})`;
+const ST = { book: "예약", done: "완료", noshow: "노쇼", cancel: "취소" };
+const PAYS = ["카드", "현금", "계좌이체", "정액권", "기타"];
+const clampMin = v => Math.min(600, Math.max(10, Math.round(num(v) / 5) * 5 || 60));
+function telFmt(s) {
+  const d = String(s || "").replace(/\D/g, "");
+  if (d.startsWith("02") && (d.length === 9 || d.length === 10)) return d.replace(/^(02)(\d{3,4})(\d{4})$/, "$1-$2-$3");
+  if (d.length === 11) return d.replace(/^(\d{3})(\d{4})(\d{4})$/, "$1-$2-$3");
+  if (d.length === 10) return d.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1-$2-$3");
+  return String(s || "").trim();
+}
+const digits = s => String(s || "").replace(/\D/g, "");
+
+let DB;
+
+function defaults() {
+  return {
+    settings: { shop: "내 가게", open: "10:00", close: "20:00", step: 30, hideCancel: true,
+      staff: [{ id: "s1", name: "원장", color: COLORS[0] }],
+      menus: [{ id: "m1", name: "기본 시술", cat: "", min: 60, price: 30000, cycle: 30 }],
+      tplRemind: "[{상호}] {이름}님, {날짜} {시간} {시술} 예약 안내드려요. 일정 변경이 필요하시면 편하게 연락 주세요. 감사합니다.",
+      tplRevisit: "[{상호}] {이름}님, 안녕하세요! 지난 {시술} 이후 {경과}일이 지났어요. 편하신 날 알려 주시면 예약 도와드릴게요 :)",
+      tplBirth: "[{상호}] {이름}님, 생일 축하드려요! 이번 달 방문하시면 작은 선물 준비해 둘게요 :)" },
+    customers: [], bookings: [], prepaid: [] };
+}
+function normalize(d) {
+  const o = defaults(), s = d.settings || {}, t = o.settings;
+  t.shop = String(s.shop ?? t.shop).slice(0, 40);
+  if (isTime(s.open)) t.open = s.open;
+  if (isTime(s.close)) t.close = s.close;
+  if (tm(t.close) <= tm(t.open)) { t.open = "10:00"; t.close = "20:00"; }
+  t.step = [15, 30, 60].includes(+s.step) ? +s.step : 30;
+  t.hideCancel = s.hideCancel !== false;
+  if (Array.isArray(s.staff) && s.staff.length) t.staff = s.staff.map((x, k) => ({ id: String(x.id || uid()), name: String(x.name ?? "담당자").slice(0, 20), color: /^#[0-9a-fA-F]{6}$/.test(x.color) ? x.color : COLORS[k % COLORS.length] }));
+  if (Array.isArray(s.menus) && s.menus.length) t.menus = s.menus.map(x => ({ id: String(x.id || uid()), name: String(x.name ?? "시술").slice(0, 30), cat: String(x.cat || "").slice(0, 20), min: clampMin(x.min), price: Math.max(0, num(x.price)), cycle: Math.max(0, Math.round(num(x.cycle))) }));
+  ["tplRemind", "tplRevisit", "tplBirth"].forEach(k => { if (typeof s[k] === "string") t[k] = s[k].slice(0, 300); });
+  const cids = new Set();
+  o.customers = (Array.isArray(d.customers) ? d.customers : []).filter(c => c && c.name).map(c => {
+    const x = { id: String(c.id || uid()), name: String(c.name).slice(0, 20), phone: telFmt(c.phone).slice(0, 20), birth: /^\d{2}-\d{2}$/.test(c.birth) ? c.birth : "", memo: String(c.memo || "").slice(0, 300), reg: isDate(c.reg) ? c.reg : today() };
+    cids.add(x.id); return x;
+  });
+  o.bookings = (Array.isArray(d.bookings) ? d.bookings : []).filter(b => b && isDate(b.d) && isTime(b.s) && cids.has(String(b.cust))).map(b => ({
+    id: String(b.id || uid()), d: b.d, s: b.s, min: clampMin(b.min), menu: String(b.menu || ""), title: String(b.title || "").slice(0, 40), staff: String(b.staff || ""),
+    cust: String(b.cust), st: ST[b.st] ? b.st : "book", price: Math.max(0, num(b.price)), pay: PAYS.includes(b.pay) ? b.pay : "카드", memo: String(b.memo || "").slice(0, 200) }));
+  o.prepaid = (Array.isArray(d.prepaid) ? d.prepaid : []).filter(p => p && isDate(p.d) && cids.has(String(p.cust))).map(p => ({
+    id: String(p.id || uid()), cust: String(p.cust), d: p.d, paid: Math.max(0, num(p.paid)), amt: num(p.amt), memo: String(p.memo || "").slice(0, 60) }));
+  return o;
+}
+function rng(seed) { let x = seed; return () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; }; }
+function sampleData() {
+  const db = defaults(), r = rng(20261209), T = todayN(), S = db.settings;
+  S.shop = "예시 헤어살롱"; S.open = "10:00"; S.close = "20:00"; S.step = 30;
+  S.staff = [{ id: "s1", name: "김원장", color: "#2F5597" }, { id: "s2", name: "이실장", color: "#C55A11" }, { id: "s3", name: "박디자이너", color: "#548235" }];
+  S.menus = [["m1", "커트", "헤어", 40, 20000, 35], ["m2", "남성 커트", "헤어", 30, 15000, 30], ["m3", "펌", "헤어", 120, 80000, 90], ["m4", "염색", "헤어", 90, 70000, 60],
+    ["m5", "뿌리 염색", "헤어", 60, 45000, 40], ["m6", "클리닉", "케어", 40, 30000, 30], ["m7", "두피 스파", "케어", 60, 40000, 30]]
+    .map(([id, name, cat, min, price, cycle]) => ({ id, name, cat, min, price, cycle }));
+  const fam = "김이박최정강조윤장임한오서신권황안송전홍", given = ["민지", "서연", "지우", "하은", "수빈", "예린", "지민", "현우", "준호", "도윤", "서준", "유진", "다은", "채원", "지훈", "소연", "나연", "시우", "은지", "태윤", "가영", "혜진", "민수", "영호"];
+  const used = new Set(), custs = [];
+  while (custs.length < 46) {
+    const name = fam[Math.floor(r() * fam.length)] + given[Math.floor(r() * given.length)];
+    if (used.has(name)) continue; used.add(name);
+    const male = /현우|준호|도윤|서준|지훈|시우|태윤|민수|영호/.test(name);
+    const c = { id: "c" + custs.length + uid(), name, phone: "010-0000-" + String(1000 + Math.floor(r() * 9000)), birth: r() < 0.6 ? String(1 + Math.floor(r() * 12)).padStart(2, "0") + "-" + String(1 + Math.floor(r() * 28)).padStart(2, "0") : "", memo: "", reg: "" };
+    const pm = male ? (r() < 0.8 ? "m2" : "m7") : ["m1", "m1", "m3", "m4", "m5", "m6"][Math.floor(r() * 6)];
+    custs.push({ c, male, pm, staff: S.staff[Math.floor(r() * 3)].id, start: T - 160 + Math.floor(r() * 140), stop: r() < 0.22 ? T - 35 - Math.floor(r() * 30) : T + 30, pre: r() < 0.15 });
+  }
+  const memos = ["두피 민감 · 저자극 약제", "앞머리 짧게 싫어함", "주차 필요", "커피 대신 따뜻한 차", "지난번 컬 만족", "", "", "", "", ""];
+  const free = (d, staff, s, min) => !db.bookings.some(b => b.d === d && b.staff === staff && b.st !== "cancel" && tm(b.s) < s + min && s < tm(b.s) + b.min);
+  const menu = id => S.menus.find(m => m.id === id);
+  const add = (x, n, mid, forceBook) => {
+    const m = menu(mid), d = ds(n), w = dow(n);
+    if (w === 1 && !forceBook) return false; // 월요일 휴무 예시
+    for (let k = 0; k < 12; k++) {
+      const s = tm(S.open) + Math.floor(r() * ((tm(S.close) - tm(S.open) - m.min) / 30 + 1)) * 30;
+      const staff = k < 6 ? x.staff : S.staff[Math.floor(r() * 3)].id;
+      if (!free(d, staff, s, m.min)) continue;
+      let st = "book";
+      if (n < T || (n === T && s + m.min <= nowMin())) { const q = r(); st = q < 0.9 ? "done" : q < 0.95 ? "cancel" : "noshow"; }
+      db.bookings.push({ id: uid() + db.bookings.length, d, s: tf(s), min: m.min, menu: m.id, title: m.name, staff, cust: x.c.id, st, price: m.price, pay: "카드", memo: "" });
+      return true;
+    }
+    return false;
+  };
+  custs.forEach(x => {
+    let n = x.start, first = true;
+    while (n <= Math.min(x.stop, T + 12)) {
+      const mid = first || r() < 0.65 ? x.pm : (x.male ? "m2" : ["m1", "m6", "m7", "m5"][Math.floor(r() * 4)]);
+      if (add(x, n, mid) && first) { x.c.reg = ds(n); first = false; }
+      n += Math.max(14, Math.round(menu(mid).cycle * (0.75 + r() * 0.6)));
+    }
+    if (!x.c.reg) x.c.reg = ds(x.start);
+    if (r() < 0.3) x.c.memo = memos[Math.floor(r() * memos.length)];
+  });
+  for (let n = T; n <= T + 3; n++) for (let k = 0; k < 6; k++) { const x = custs[Math.floor(r() * custs.length)]; if (x.stop > T) add(x, n, x.pm); }
+  // 결제수단 · 정액권
+  const bal = {};
+  custs.filter(x => x.pre).forEach(x => {
+    const fb = db.bookings.filter(b => b.cust === x.c.id).sort((a, b) => a.d < b.d ? -1 : 1)[0];
+    const d = fb ? fb.d : x.c.reg;
+    db.prepaid.push({ id: uid() + "p", cust: x.c.id, d, paid: 300000, amt: 330000, memo: "30만원 결제 + 3만원 추가 적립" }); bal[x.c.id] = 330000;
+  });
+  db.bookings.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : tm(a.s) - tm(b.s)).forEach(b => {
+    if (b.st !== "done") return;
+    if (bal[b.cust] >= b.price && r() < 0.85) { b.pay = "정액권"; bal[b.cust] -= b.price; return; }
+    const q = r(); b.pay = q < 0.7 ? "카드" : q < 0.85 ? "계좌이체" : "현금";
+  });
+  db.customers = custs.map(x => x.c);
+  return db;
+}
+function loadDB() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(LS_DATA)); } catch (e) { d = null; }
+  DB = d && d.settings ? normalize(d) : sampleData();
+  saveDB();
+}
+function saveDB() { try { localStorage.setItem(LS_DATA, JSON.stringify(DB)); } catch (e) { alert("브라우저 저장 공간이 부족해요. 백업 후 오래된 기록을 정리해 주세요."); } }
+
+/* =====================================================================
+   3. 계산
+   ===================================================================== */
+const custById = id => DB.customers.find(c => c.id === id);
+const bkById = id => DB.bookings.find(b => b.id === id);
+const staffById = id => DB.settings.staff.find(s => s.id === id);
+const menuById = id => DB.settings.menus.find(m => m.id === id);
+const custLabel = c => c.phone ? `${c.name} · ${c.phone}` : c.name;
+const staffName = id => { const s = staffById(id); return s ? s.name : "(삭제된 담당자)"; };
+const staffColor = id => { const s = staffById(id); return s ? s.color : "#7F7F7F"; };
+const endOf = b => tm(b.s) + b.min;
+const bkSort = (a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : tm(a.s) - tm(b.s);
+function custStats() {
+  const m = {}, T = today(), now = nowMin();
+  DB.customers.forEach(c => { m[c.id] = { visits: 0, spent: 0, last: "", lastB: null, first: "", noshow: 0, cancel: 0, next: null, charged: 0, used: 0, bal: 0, since: null, due: false }; });
+  DB.bookings.forEach(b => {
+    const x = m[b.cust]; if (!x) return;
+    if (b.st === "done") {
+      x.visits++; x.spent += b.price; if (b.pay === "정액권") x.used += b.price;
+      if (!x.lastB || bkSort(b, x.lastB) > 0) { x.lastB = b; x.last = b.d; }
+      if (!x.first || b.d < x.first) x.first = b.d;
+    } else if (b.st === "noshow") x.noshow++;
+    else if (b.st === "cancel") x.cancel++;
+    else if (b.st === "book" && (b.d > T || (b.d === T && endOf(b) >= now - 60))) { if (!x.next || bkSort(b, x.next) < 0) x.next = b; }
+  });
+  DB.prepaid.forEach(p => { const x = m[p.cust]; if (x) x.charged += p.amt; });
+  Object.values(m).forEach(x => {
+    x.bal = x.charged - x.used;
+    if (x.last) {
+      x.since = dn(T) - dn(x.last);
+      const mn = menuById(x.lastB.menu), cyc = mn ? mn.cycle : 0;
+      x.due = !x.next && cyc > 0 && x.since >= cyc;
+    }
+  });
+  return m;
+}
+function prepaidBal(cid, exceptBk) {
+  let b = 0; DB.prepaid.forEach(p => { if (p.cust === cid) b += p.amt; });
+  DB.bookings.forEach(x => { if (x.cust === cid && x.st === "done" && x.pay === "정액권" && x.id !== exceptBk) b -= x.price; });
+  return b;
+}
+const isBirthMonth = c => c.birth && +c.birth.slice(0, 2) === +today().slice(5, 7);
+function fillTpl(tpl, c, b, extra) {
+  const map = Object.assign({ 상호: DB.settings.shop, 이름: c ? c.name : "", 날짜: b ? dLabel(b.d) : "", 시간: b ? b.s : "", 시술: b ? b.title : "", 담당: b ? staffName(b.staff) : "", 경과: "" }, extra || {});
+  return String(tpl || "").replace(/\{(상호|이름|날짜|시간|시술|담당|경과)\}/g, (_, k) => String(map[k] ?? ""));
+}
+
+/* =====================================================================
+   4. 차트 · 공통
+   ===================================================================== */
+function barChart(series, labels, opt = {}) {
+  const W = 1000, H = opt.h || 260, L = 64, R = 10, T = 14, B = 30, n = labels.length;
+  const all = series.flatMap(s => s.v), max = Math.max(1, ...all), min = Math.min(0, ...all);
+  const step = niceStep((max - min) / 4), top = Math.ceil(max / step) * step, bot = Math.floor(min / step) * step;
+  const y = v => T + (top - v) / (top - bot || 1) * (H - T - B);
+  const cw = (W - L - R) / n, bw = Math.max(2, Math.min(34, cw * 0.8 / series.length));
+  let g = "";
+  for (let v = bot; v <= top + 1e-6; v += step) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#E6EAF2"/><text x="${L - 6}" y="${y(v) + 4}" font-size="12" text-anchor="end" fill="#888">${man(v)}</text>`;
+  series.forEach((s, si) => s.v.forEach((v, i) => {
+    const x = L + cw * i + (cw - bw * series.length) / 2 + bw * si, y0 = y(0), y1 = y(v);
+    g += `<rect x="${x}" y="${Math.min(y0, y1)}" width="${bw - 1}" height="${Math.max(0.5, Math.abs(y1 - y0))}" fill="${s.c}" rx="2"><title>${esc(labels[i])} ${esc(s.n)} ${won(v)}원</title></rect>`;
+  }));
+  labels.forEach((l, i) => { g += `<text x="${L + cw * i + cw / 2}" y="${H - 10}" font-size="12" text-anchor="middle" fill="#666">${esc(l)}</text>`; });
+  g += `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#999"/>`;
+  const legend = series.map(s => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:12px"><i style="width:12px;height:12px;background:${s.c};border-radius:2px;display:inline-block"></i>${esc(s.n)}</span>`).join("");
+  return `<div>${legend}</div><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
+}
+function niceStep(raw) { if (raw <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+function hbars(rows, total, unit = "원") {
+  if (!rows.length || !total) return `<div class="empty">기록이 없어요.</div>`;
+  const max = Math.max(...rows.map(r => r.v));
+  return rows.map((r, i) => `<div class="hbar"><span title="${esc(r.n)}">${esc(r.n)}</span><div class="bar"><i style="width:${r.v / max * 100}%;background:${r.c || COLORS[i % COLORS.length]}"></i></div><span class="v">${won(r.v)}${unit} <small style="color:#888">${pct(r.v, total)}%</small></span></div>`).join("");
+}
+function download(name, text, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const csv = rows => "﻿" + rows.map(r => r.map(s => `"${String(s ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+let oldTitle = document.title;
+function doPrint(title) { oldTitle = document.title; document.title = title.replace(/[\\/:*?"<>|]/g, ""); window.print(); }
+window.addEventListener("afterprint", () => { document.title = oldTitle; document.body.classList.remove("psheet"); });
+function printSheet(html, title) { $("sheet").innerHTML = html; document.body.classList.add("psheet"); doPrint(title); }
+const stamp8 = () => today().replace(/-/g, "");
+function fmtInput(el) { const v = Math.round(num(el.value)); el.value = v ? v.toLocaleString("ko-KR") : ""; }
+function openModal(html) { $("mBody").innerHTML = html; $("modal").classList.remove("hidden"); }
+function closeModal() { $("modal").classList.add("hidden"); $("mBody").innerHTML = ""; $("mBody").onclick = null; }
+$("modal").addEventListener("mousedown", e => { if (e.target.id === "modal") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("modal").classList.contains("hidden")) closeModal(); });
+function toast(msg) { const el = $("toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1900); }
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  toast("복사했어요. 문자 · 카카오톡에 붙여넣어 보내세요.");
+}
+
+/* =====================================================================
+   5. 예약표
+   ===================================================================== */
+let CUR = "", VIEW = "day", CAL_LO = 0;
+const PXM = 1; // 1분 = 1px
+function calCols() {
+  const S = DB.settings;
+  if (VIEW === "day") return S.staff.map(x => ({ d: CUR, staff: x.id, label: x.name, color: x.color, w: -1 }));
+  const n0 = dn(CUR), mon = n0 - ((dow(n0) + 6) % 7);
+  return Array.from({ length: 7 }, (_, k) => { const d = ds(mon + k); return { d, staff: "", label: `${+d.slice(8)}일 (${WD[dow(mon + k)]})`, w: dow(mon + k) }; });
+}
+function colBookings(col) {
+  const S = DB.settings, ids = new Set(S.staff.map(s => s.id));
+  return DB.bookings.filter(b => b.d === col.d && !(S.hideCancel && b.st === "cancel") &&
+    (VIEW === "week" || (ids.has(b.staff) ? b.staff : S.staff[0].id) === col.staff));
+}
+function laneLayout(list) {
+  list = list.slice().sort((a, b) => tm(a.s) - tm(b.s) || b.min - a.min);
+  const out = []; let cluster = [], end = -1;
+  const flush = () => { const ends = [], ln = new Map(); cluster.forEach(b => { let i = ends.findIndex(e => e <= tm(b.s)); if (i < 0) { i = ends.length; ends.push(0); } ends[i] = endOf(b); ln.set(b, i); }); cluster.forEach(b => out.push({ b, lane: ln.get(b), n: ends.length })); cluster = []; };
+  list.forEach(b => { if (cluster.length && tm(b.s) >= end) { flush(); end = -1; } cluster.push(b); end = Math.max(end, endOf(b)); });
+  if (cluster.length) flush();
+  return out;
+}
+function renderCal() {
+  const S = DB.settings, step = S.step, cols = calCols(), T = today();
+  const per = cols.map(colBookings);
+  let lo = tm(S.open), hi = tm(S.close);
+  per.flat().forEach(b => { lo = Math.min(lo, tm(b.s)); hi = Math.max(hi, endOf(b)); });
+  lo = Math.floor(lo / 60) * 60; hi = Math.min(24 * 60, Math.ceil(hi / 60) * 60); CAL_LO = lo;
+  const H = (hi - lo) * PXM, px = m => (m - lo) * PXM;
+  const tpl = `52px repeat(${cols.length}, minmax(${VIEW === "day" ? 140 : 100}px, 1fr))`;
+  $("cTitle").textContent = VIEW === "day" ? dLabel(CUR) : `${dLabel(cols[0].d)} ~ ${dLabel(cols[6].d)}`;
+  $("cDate").value = CUR;
+  $("cView").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === VIEW));
+  let head = `<div class="calhead" style="grid-template-columns:${tpl}"><div></div>` + cols.map((c, i) => {
+    const cnt = per[i].filter(b => b.st !== "cancel").length;
+    if (VIEW === "day") return `<div style="border-bottom:3px solid ${c.color}"><span class="dot" style="background:${c.color}"></span>${esc(c.label)} <small>${cnt}건</small></div>`;
+    return `<div class="hd ${c.d === T ? "today" : ""} ${c.w === 0 ? "sun" : c.w === 6 ? "sat" : ""}" data-day="${c.d}">${esc(c.label)} <small>${cnt ? cnt + "건" : ""}</small></div>`;
+  }).join("") + `</div>`;
+  let times = ""; for (let m = lo; m < hi; m += 60) times += `<span style="top:${px(m)}px">${tf(m)}</span>`;
+  const bg = `background-image:linear-gradient(#DCE2EC 1px, transparent 1px),linear-gradient(#F1F3F7 1px, transparent 1px);background-size:100% ${60 * PXM}px,100% ${step * PXM}px;`;
+  let body = `<div class="calbody" style="grid-template-columns:${tpl}"><div class="tcol" style="height:${H}px">${times}</div>`;
+  cols.forEach((c, i) => {
+    const past = c.d < T;
+    let inner = laneLayout(per[i]).map(({ b, lane, n }) => {
+      const cu = custById(b.cust), top = px(tm(b.s)), h = Math.max(18, b.min * PXM - 2);
+      const tip = `${b.s}~${tf(endOf(b))} ${cu ? cu.name : ""} · ${b.title} · ${staffName(b.staff)} · ${ST[b.st]}${b.memo ? " · " + b.memo : ""}`;
+      return `<div class="bk ${b.st}" data-bk="${b.id}" title="${esc(tip)}" style="top:${top + 1}px;height:${h}px;left:calc(${lane / n * 100}% + 2px);width:calc(${100 / n}% - 4px);background:${staffColor(b.staff)}">` +
+        `${b.st === "done" ? "✓ " : b.st === "noshow" ? "노쇼 " : ""}<b>${esc(cu ? cu.name : "?")}</b> ${b.s}${h < 36 ? " · " : "<br>"}${esc(b.title)}${VIEW === "week" ? " · " + esc(staffName(b.staff)) : ""}</div>`;
+    }).join("");
+    if (c.d === T) { const nm = nowMin(); if (nm >= lo && nm <= hi) inner += `<div class="nowline" style="top:${px(nm)}px"></div>`; }
+    body += `<div class="ccol ${past ? "past" : ""}" data-d="${c.d}" data-staff="${c.staff}" style="height:${H}px;${bg}">${inner}</div>`;
+  });
+  body += `</div>`;
+  $("cal").innerHTML = head + body;
+  $("cal").style.minWidth = VIEW === "week" ? "760px" : (52 + cols.length * 140) + "px";
+  renderCalCards(); renderDayList();
+}
+function renderCalCards() {
+  const T = today(), now = nowMin(), cs = custStats();
+  const tb = DB.bookings.filter(b => b.d === T && b.st !== "cancel");
+  const left = tb.filter(b => b.st === "book" && endOf(b) > now).length;
+  const n0 = todayN(), mon = n0 - ((dow(n0) + 6) % 7), wf = ds(mon), wt = ds(mon + 6);
+  const wk = DB.bookings.filter(b => b.d >= wf && b.d <= wt && b.st !== "cancel").length;
+  const ym = ymOf(T), mrev = DB.bookings.filter(b => ymOf(b.d) === ym && b.st === "done").reduce((s, b) => s + b.price, 0);
+  const due = DB.customers.filter(c => cs[c.id].due).length, birth = DB.customers.filter(isBirthMonth).length;
+  const tomorrow = ds(n0 + 1), tmr = DB.bookings.filter(b => b.d === tomorrow && b.st === "book").length;
+  $("cCards").innerHTML =
+    `<div class="card click" data-go="today"><div class="l">오늘 예약</div><div class="v">${tb.length}건</div><div class="s">남은 예약 ${left}건 · 노쇼 ${tb.filter(b => b.st === "noshow").length}</div></div>` +
+    `<div class="card"><div class="l">오늘 예상 매출</div><div class="v">${won(tb.filter(b => b.st !== "noshow").reduce((s, b) => s + b.price, 0))}원</div><div class="s">완료 ${won(tb.filter(b => b.st === "done").reduce((s, b) => s + b.price, 0))}원</div></div>` +
+    `<div class="card click" data-go="msg"><div class="l">내일 예약 (안내 문자)</div><div class="v">${tmr}건</div><div class="s">눌러서 문구 복사</div></div>` +
+    `<div class="card click" data-go="week"><div class="l">이번 주 예약</div><div class="v">${wk}건</div><div class="s">${wf.slice(5).replace("-", "/")} ~ ${wt.slice(5).replace("-", "/")}</div></div>` +
+    `<div class="card click" data-go="due"><div class="l">연락할 고객</div><div class="v orange">${due}명</div><div class="s">재방문 시기 지남 · 생일 ${birth}명</div></div>` +
+    `<div class="card click" data-go="stat"><div class="l">이번 달 시술 매출</div><div class="v">${won(mrev)}원</div><div class="s">완료 기준</div></div>`;
+}
+function renderDayList() {
+  const list = DB.bookings.filter(b => b.d === CUR).sort((a, b) => tm(a.s) - tm(b.s) || staffName(a.staff).localeCompare(staffName(b.staff), "ko"));
+  const act = list.filter(b => b.st !== "cancel");
+  $("dTitle").innerHTML = `${dLabel(CUR)} 예약 목록 <small style="font-weight:normal;color:#777">${act.length}건 · ${won(act.filter(b => b.st !== "noshow").reduce((s, b) => s + b.price, 0))}원</small>`;
+  $("dList").innerHTML = list.length ? `<table class="list"><tr><th>시간</th><th>고객</th><th>연락처</th><th>시술</th><th>담당</th><th>금액</th><th>결제</th><th>상태</th><th>메모</th><th></th></tr>` +
+    list.map(b => { const c = custById(b.cust);
+      return `<tr class="${b.st === "cancel" ? "dim" : ""}"><td class="c">${b.s}~${tf(endOf(b))}</td><td class="click" data-cust="${b.cust}" style="cursor:pointer"><b>${esc(c ? c.name : "?")}</b></td><td>${esc(c ? c.phone : "")}</td>` +
+        `<td>${esc(b.title)}</td><td><span class="dot" style="background:${staffColor(b.staff)}"></span>${esc(staffName(b.staff))}</td><td class="n">${won(b.price)}</td><td class="c">${b.st === "done" ? esc(b.pay) : ""}</td>` +
+        `<td class="c"><span class="tag ${b.st}">${ST[b.st]}</span></td><td>${esc(b.memo)}</td><td class="b">` +
+        (b.st === "book" ? `<button class="ok sm" data-done="${b.id}">완료</button> <button class="danger sm" data-noshow="${b.id}">노쇼</button> ` : "") +
+        `<button class="ghost sm" data-bk="${b.id}">수정</button></td></tr>`; }).join("") + "</table>"
+    : `<div class="empty">이 날짜에는 예약이 없어요. 예약표의 빈 칸을 눌러 추가해 보세요.</div>`;
+}
+$("cal").addEventListener("click", e => {
+  const bk = e.target.closest("[data-bk]"); if (bk) return editBooking(bk.dataset.bk);
+  const hd = e.target.closest("[data-day]"); if (hd) { CUR = hd.dataset.day; VIEW = "day"; return renderCal(); }
+  const col = e.target.closest(".ccol"); if (!col) return;
+  const y = e.clientY - col.getBoundingClientRect().top, step = DB.settings.step;
+  const m = CAL_LO + Math.floor(y / PXM / step) * step;
+  editBooking(null, { d: col.dataset.d, s: tf(Math.max(0, Math.min(23 * 60 + 30, m))), staff: col.dataset.staff || DB.settings.staff[0].id });
+});
+$("dList").addEventListener("click", e => {
+  const t = e.target;
+  if (t.dataset.done) return quickDone(t.dataset.done);
+  if (t.dataset.noshow) { const b = bkById(t.dataset.noshow), c = custById(b.cust); if (confirm(`${c ? c.name : ""}님 ${b.s} 예약을 노쇼로 표시할까요?`)) { b.st = "noshow"; saveDB(); refreshAll(); } return; }
+  if (t.dataset.bk) return editBooking(t.dataset.bk);
+  const td = t.closest("[data-cust]"); if (td) showCust(td.dataset.cust);
+});
+function quickDone(id) {
+  const b = bkById(id), c = custById(b.cust), bal = prepaidBal(b.cust, b.id);
+  openModal(`<h3>완료 처리 · ${esc(c ? c.name : "")}님<span class="sp"></span><button class="ghost sm" data-close>닫기</button></h3>
+    <div class="info">${b.s} · ${esc(b.title)} · ${esc(staffName(b.staff))}${bal > 0 ? ` · 정액권 잔액 <b>${won(bal)}원</b>` : ""}</div>
+    <div class="f2"><label class="f">받은 금액 (원)<input id="q_price" class="num" value="${won(b.price)}" inputmode="numeric"></label>
+    <label class="f">결제수단<select id="q_pay">${PAYS.map(p => `<option${p === (bal >= b.price ? "정액권" : "카드") ? " selected" : ""}>${p}</option>`).join("")}</select></label></div>
+    <label class="f">메모 (시술 내용 · 다음에 참고할 점)<input id="q_memo" value="${esc(b.memo)}" maxlength="200"></label>
+    <div class="toolbar" style="justify-content:flex-end;margin:6px 0 0"><button class="ghost" data-close>취소</button><button class="ok" id="q_save">완료로 저장</button></div>`);
+  $("q_price").addEventListener("change", () => fmtInput($("q_price")));
+  $("mBody").onclick = e => { if (e.target.dataset.close != null) closeModal(); };
+  $("q_save").onclick = () => {
+    const price = Math.max(0, num($("q_price").value)), pay = $("q_pay").value;
+    if (pay === "정액권" && price > bal && !confirm(`정액권 잔액(${won(bal)}원)보다 금액이 커요. 그래도 정액권으로 저장할까요? (잔액이 마이너스가 돼요)`)) return;
+    Object.assign(b, { st: "done", price, pay, memo: $("q_memo").value.trim().slice(0, 200) });
+    saveDB(); closeModal(); refreshAll(); toast("완료로 저장했어요.");
+  };
+}
+$("cPrev").onclick = () => { CUR = ds(dn(CUR) - (VIEW === "day" ? 1 : 7)); renderCal(); };
+$("cNext").onclick = () => { CUR = ds(dn(CUR) + (VIEW === "day" ? 1 : 7)); renderCal(); };
+$("cToday").onclick = () => { CUR = today(); renderCal(); };
+$("cDate").addEventListener("change", () => { if (isDate($("cDate").value)) { CUR = $("cDate").value; renderCal(); } });
+$("cView").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { VIEW = b.dataset.v; renderCal(); } });
+$("cAdd").onclick = () => editBooking(null, { d: CUR });
+$("cCards").addEventListener("click", e => {
+  const c = e.target.closest("[data-go]"); if (!c) return; const g = c.dataset.go;
+  if (g === "today") { CUR = today(); VIEW = "day"; renderCal(); }
+  if (g === "week") { CUR = today(); VIEW = "week"; renderCal(); }
+  if (g === "msg") msgModal(ds(todayN() + 1));
+  if (g === "due") { showTab("cust"); $("uF").value = "due"; renderCust(); }
+  if (g === "stat") showTab("stat");
+});
+$("cMsg").onclick = () => msgModal(CUR > today() ? CUR : ds(todayN() + 1));
+function msgModal(d) {
+  const list = DB.bookings.filter(b => b.d === d && b.st === "book").sort((a, b) => tm(a.s) - tm(b.s));
+  const items = list.map(b => { const c = custById(b.cust); return { b, c, t: fillTpl(DB.settings.tplRemind, c, b) }; });
+  openModal(`<h3>예약 안내 문자<span class="sp"></span><input type="date" id="m_d" value="${d}"><button class="ghost sm" data-close>닫기</button></h3>
+    <p class="hint" style="margin:-6px 0 8px">문구를 복사해서 휴대폰 문자 · 카카오톡에 붙여넣어 보내세요. 문구는 [설정 → 문자 문구]에서 바꿀 수 있어요. (이 프로그램이 직접 문자를 보내지는 않아요)</p>
+    ${items.length ? items.map((x, i) => `<div class="msg"><div><b>${x.b.s} ${esc(x.c ? x.c.name : "")}</b> <span style="color:#777">${esc(x.c ? x.c.phone : "")}</span> · ${esc(x.b.title)}<textarea rows="2" id="m_t${i}">${esc(x.t)}</textarea></div><button class="ghost sm" data-copy="${i}">복사</button></div>`).join("") +
+      `<div class="toolbar" style="justify-content:flex-end;margin:10px 0 0"><button id="m_all">전체 복사 (이름 · 번호 포함)</button></div>`
+      : `<div class="empty">${dLabel(d)}에는 안내할 예약이 없어요.</div>`}`);
+  $("m_d").onchange = () => { if (isDate($("m_d").value)) msgModal($("m_d").value); };
+  $("mBody").onclick = e => {
+    const t = e.target;
+    if (t.dataset.close != null) closeModal();
+    else if (t.dataset.copy != null) copyText($("m_t" + t.dataset.copy).value);
+    else if (t.id === "m_all") copyText(items.map((x, i) => `${x.c ? x.c.name : ""} ${x.c ? x.c.phone : ""}\n${$("m_t" + i).value}`).join("\n\n"));
+  };
+}
+$("cPrint").onclick = () => {
+  const list = DB.bookings.filter(b => b.d === CUR && b.st !== "cancel").sort((a, b) => tm(a.s) - tm(b.s));
+  if (!list.length) return alert(`${dLabel(CUR)}에는 인쇄할 예약이 없어요.`);
+  let h = `<h1>${esc(DB.settings.shop)} 예약표 — ${dLabel(CUR)}</h1><p class="sub">출력 ${today()} · 총 ${list.length}건</p>`;
+  DB.settings.staff.concat([{ id: "__", name: "기타" }]).forEach(s => {
+    const ids = new Set(DB.settings.staff.map(x => x.id));
+    const L = list.filter(b => s.id === "__" ? !ids.has(b.staff) : b.staff === s.id); if (!L.length) return;
+    h += `<h2>${esc(s.name)} (${L.length}건)</h2><table><tr><th>시간</th><th>고객</th><th>연락처</th><th>시술</th><th>금액</th><th>고객 메모</th><th>예약 메모</th><th>확인</th></tr>` +
+      L.map(b => { const c = custById(b.cust); return `<tr><td>${b.s}~${tf(endOf(b))}</td><td>${esc(c ? c.name : "")}</td><td>${esc(c ? c.phone : "")}</td><td>${esc(b.title)}</td><td class="n">${won(b.price)}</td><td>${esc(c ? c.memo : "")}</td><td>${esc(b.memo)}</td><td class="blank"></td></tr>`; }).join("") + "</table>";
+  });
+  printSheet(h, `예약표_${CUR}`);
+};
+
+/* 예약 추가 · 수정 */
+function findCust(text) {
+  const t = String(text || "").trim(); if (!t) return null;
+  const ex = DB.customers.find(c => custLabel(c) === t); if (ex) return ex;
+  const dg = digits(t);
+  if (dg.length >= 4) { const m = DB.customers.filter(c => digits(c.phone).endsWith(dg) || digits(c.phone) === dg); if (m.length === 1) return m[0]; }
+  const byName = DB.customers.filter(c => c.name === t); if (byName.length === 1) return byName[0];
+  return null;
+}
+function editBooking(id, preset) {
+  const S = DB.settings, m0 = S.menus[0];
+  const b = id ? bkById(id) : Object.assign({ id: null, d: CUR, s: S.open, min: m0 ? m0.min : 60, menu: m0 ? m0.id : "", title: m0 ? m0.name : "", staff: S.staff[0].id, cust: "", st: "book", price: m0 ? m0.price : 0, pay: "카드", memo: "" }, preset || {});
+  if (!id && b.d < today()) b.st = "done";
+  let ST_SEL = b.st;
+  const c0 = b.cust ? custById(b.cust) : null;
+  const cats = [...new Set(S.menus.map(m => m.cat))];
+  const menuOpts = cats.map(cat => { const ms = S.menus.filter(m => m.cat === cat).map(m => `<option value="${m.id}"${m.id === b.menu ? " selected" : ""}>${esc(m.name)} (${m.min}분 · ${won(m.price)}원)</option>`).join(""); return cat ? `<optgroup label="${esc(cat)}">${ms}</optgroup>` : ms; }).join("") + `<option value=""${b.menu && menuById(b.menu) ? "" : " selected"}>직접 입력</option>`;
+  const staffOpts = S.staff.map(s => `<option value="${s.id}"${s.id === b.staff ? " selected" : ""}>${esc(s.name)}</option>`).join("") + (staffById(b.staff) ? "" : `<option value="${esc(b.staff)}" selected>(삭제된 담당자)</option>`);
+  openModal(`<h3>${id ? "예약 수정" : "예약 추가"}<span class="sp"></span><button class="ghost sm" data-close>닫기</button></h3>
+    <div class="f2"><label class="f">고객 * (이름이나 전화번호 뒷자리로 찾기 · 새 이름이면 자동 등록)<input id="b_cust" list="custList" autocomplete="off" value="${c0 ? esc(custLabel(c0)) : ""}" placeholder="예: 김민지 또는 1234"></label>
+      <label class="f">연락처<input id="b_phone" value="${c0 ? esc(c0.phone) : ""}" inputmode="tel" placeholder="010-0000-0000" maxlength="20"></label></div>
+    <datalist id="custList">${DB.customers.map(c => `<option value="${esc(custLabel(c))}">`).join("")}</datalist>
+    <div class="info" id="b_info">고객을 고르면 방문 기록 · 메모가 표시돼요.</div>
+    <div class="f4"><label class="f">날짜<input type="date" id="b_d" value="${b.d}"></label><label class="f">시작 시간<input type="time" id="b_s" value="${b.s}" step="300"></label>
+      <label class="f">소요 시간(분)<input id="b_min" class="num" value="${b.min}" inputmode="numeric"></label><label class="f">담당자<select id="b_staff">${staffOpts}</select></label></div>
+    <div class="f3"><label class="f">시술 메뉴<select id="b_menu">${menuOpts}</select></label><label class="f">시술명 (자유롭게 수정 가능)<input id="b_title" value="${esc(b.title)}" maxlength="40"></label>
+      <label class="f">금액 (원)<input id="b_price" class="num" value="${won(b.price)}" inputmode="numeric"></label></div>
+    <div class="f2"><div class="f">상태<span class="seg" id="b_st">${Object.keys(ST).map(k => `<button type="button" data-st="${k}" class="${k === b.st ? "on" : ""}">${ST[k]}</button>`).join("")}</span></div>
+      <label class="f">결제수단 (완료 시)<select id="b_pay">${PAYS.map(p => `<option${p === b.pay ? " selected" : ""}>${p}</option>`).join("")}</select></label></div>
+    <label class="f">예약 메모<input id="b_memo" value="${esc(b.memo)}" maxlength="200" placeholder="예: 길이 10cm 정도, 지난번과 같은 컬러"></label>
+    <div id="b_warn" class="hint red" style="margin:0 0 6px"></div>
+    <div class="toolbar" style="margin:6px 0 0">${id ? `<button class="danger" id="b_del">삭제</button><button class="ghost" id="b_copy">다음 예약 잡기</button>` : ""}<span class="sp"></span><button class="ghost" data-close>취소</button><button id="b_save">저장</button></div>`);
+  const showInfo = () => {
+    const c = findCust($("b_cust").value);
+    if (!c) { $("b_info").innerHTML = $("b_cust").value.trim() ? `<span class="green">새 고객으로 등록돼요.</span> 연락처를 함께 넣어 두면 다음에 찾기 쉬워요.` : "고객을 고르면 방문 기록 · 메모가 표시돼요."; return; }
+    if (!$("b_phone").value.trim() || $("b_phone").dataset.auto) { $("b_phone").value = c.phone; $("b_phone").dataset.auto = "1"; }
+    const x = custStats()[c.id], bal = prepaidBal(c.id, b.id);
+    $("b_info").innerHTML = `<b>${esc(c.name)}</b> · 방문 ${x.visits}회${x.last ? ` · 최근 ${x.last.slice(2).replace(/-/g, ".")} (${esc(x.lastB.title)}, ${esc(staffName(x.lastB.staff))})` : ""}` +
+      `${x.noshow ? ` · <span class="red">노쇼 ${x.noshow}회</span>` : ""}${bal ? ` · <span class="tag pre">정액권 ${won(bal)}원</span>` : ""}${isBirthMonth(c) ? ` · <span class="tag birth">이번 달 생일</span>` : ""}${c.memo ? `<br>📝 ${esc(c.memo)}` : ""}`;
+  };
+  const checkWarn = () => {
+    const d = $("b_d").value, s = tm($("b_s").value), min = clampMin($("b_min").value), st = $("b_staff").value;
+    const hit = DB.bookings.filter(x => x.id !== b.id && x.d === d && x.staff === st && x.st !== "cancel" && tm(x.s) < s + min && s < endOf(x));
+    $("b_warn").textContent = hit.length ? `⚠ 같은 담당자의 겹치는 예약: ${hit.map(x => `${x.s} ${custById(x.cust) ? custById(x.cust).name : ""}`).join(", ")}` : "";
+    return hit;
+  };
+  $("b_cust").addEventListener("input", () => { delete $("b_phone").dataset.auto; showInfo(); });
+  $("b_phone").addEventListener("input", () => delete $("b_phone").dataset.auto);
+  $("b_phone").addEventListener("change", () => { $("b_phone").value = telFmt($("b_phone").value); });
+  $("b_menu").addEventListener("change", () => { const m = menuById($("b_menu").value); if (m) { $("b_title").value = m.name; $("b_min").value = m.min; $("b_price").value = won(m.price); } checkWarn(); });
+  $("b_price").addEventListener("change", () => fmtInput($("b_price")));
+  ["b_d", "b_s", "b_min", "b_staff"].forEach(k => $(k).addEventListener("input", checkWarn));
+  $("b_st").addEventListener("click", e => { const t = e.target.closest("[data-st]"); if (!t) return; ST_SEL = t.dataset.st; $("b_st").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === t)); });
+  if (c0) { $("b_phone").dataset.auto = "1"; showInfo(); } checkWarn();
+  $("mBody").onclick = e => { if (e.target.dataset.close != null) closeModal(); };
+  if (id) {
+    $("b_del").onclick = () => { const c = custById(b.cust); if (!confirm(`${b.d} ${b.s} ${c ? c.name : ""}님 예약을 삭제할까요? (취소 기록으로 남기려면 상태를 '취소'로 바꾸세요)`)) return; DB.bookings = DB.bookings.filter(x => x !== b); saveDB(); closeModal(); refreshAll(); };
+    $("b_copy").onclick = () => { const mn = menuById(b.menu), next = ds(dn(b.d) + (mn && mn.cycle ? mn.cycle : 28)); closeModal(); editBooking(null, { cust: b.cust, menu: b.menu, title: b.title, min: b.min, price: b.price, staff: b.staff, s: b.s, d: next }); };
+  }
+  $("b_save").onclick = () => {
+    const text = $("b_cust").value.trim(), phone = telFmt($("b_phone").value);
+    let c = findCust(text);
+    if (!c && phone && digits(phone).length >= 8) { const pm = DB.customers.filter(x => digits(x.phone) === digits(phone)); if (pm.length === 1 && confirm(`이 번호는 '${pm[0].name}' 고객으로 등록되어 있어요. 이 고객으로 예약할까요?`)) c = pm[0]; }
+    const name = text.split("·")[0].trim();
+    if (!c && !name) { $("b_cust").focus(); return alert("고객 이름을 입력해 주세요."); }
+    const d = $("b_d").value, s = $("b_s").value;
+    if (!isDate(d)) return alert("날짜를 입력해 주세요.");
+    if (!isTime(s)) return alert("시작 시간을 입력해 주세요.");
+    const hit = checkWarn();
+    if (hit.length && ST_SEL !== "cancel" && !confirm("같은 담당자에게 겹치는 예약이 있어요. 그래도 저장할까요?")) return;
+    const price = Math.max(0, num($("b_price").value)), pay = $("b_pay").value;
+    if (c && ST_SEL === "done" && pay === "정액권") { const bal = prepaidBal(c.id, b.id); if (price > bal && !confirm(`정액권 잔액(${won(bal)}원)보다 금액이 커요. 그래도 정액권으로 저장할까요?`)) return; }
+    if (!c) { c = { id: uid(), name: name.slice(0, 20), phone, birth: "", memo: "", reg: d }; DB.customers.push(c); }
+    else if (phone && phone !== c.phone && !$("b_phone").dataset.auto) { if (!c.phone || confirm(`${c.name}님 연락처를 ${phone}(으)로 바꿀까요?`)) c.phone = phone; }
+    const o = { d, s, min: clampMin($("b_min").value), menu: $("b_menu").value, title: ($("b_title").value.trim() || "시술").slice(0, 40), staff: $("b_staff").value, cust: c.id, st: ST_SEL, price, pay, memo: $("b_memo").value.trim().slice(0, 200) };
+    if (id) Object.assign(b, o); else DB.bookings.push({ id: uid(), ...o });
+    saveDB(); closeModal(); CUR = d; refreshAll(); toast(id ? "수정했어요." : "예약을 저장했어요.");
+  };
+  if (!c0) $("b_cust").focus();
+}
+
+/* =====================================================================
+   6. 고객
+   ===================================================================== */
+function custRows() {
+  const cs = custStats(), q = $("uQ").value.trim().toLowerCase(), qd = digits(q), f = $("uF").value, T = today();
+  let rows = DB.customers.map(c => ({ c, x: cs[c.id] })).filter(({ c, x }) =>
+    (!q || (c.name + " " + c.memo).toLowerCase().includes(q) || (qd.length >= 3 && digits(c.phone).includes(qd))) &&
+    (!f || (f === "due" ? x.due : f === "birth" ? isBirthMonth(c) : f === "pre" ? x.bal > 0 : f === "noshow" ? x.noshow > 0 : f === "new" ? (x.first || c.reg) >= ds(dn(T) - 30) : true)));
+  const so = $("uS").value;
+  rows.sort((a, b) => so === "name" ? a.c.name.localeCompare(b.c.name, "ko") : so === "visits" ? b.x.visits - a.x.visits : so === "spent" ? b.x.spent - a.x.spent :
+    so === "since" ? (b.x.since ?? -1) - (a.x.since ?? -1) : (b.x.last || "").localeCompare(a.x.last || ""));
+  return rows;
+}
+function custMsg(c, x, f) {
+  if (f === "birth" || (!x.due && isBirthMonth(c))) return fillTpl(DB.settings.tplBirth, c, null);
+  return fillTpl(DB.settings.tplRevisit, c, x.lastB, { 경과: x.since ?? "" });
+}
+function renderCust() {
+  const rows = custRows(), f = $("uF").value, withMsg = f === "due" || f === "birth";
+  $("uCopyAll").classList.toggle("hidden", !withMsg);
+  const tot = rows.reduce((s, r) => s + r.x.spent, 0);
+  $("uSum").innerHTML = `${rows.length}명 · 누적 시술 금액 <b>${won(tot)}원</b>${f === "due" ? " · 마지막 시술의 재방문 주기가 지난 고객이에요." : ""}`;
+  $("uList").innerHTML = rows.length ? `<table class="list"><tr><th>이름</th><th>연락처</th><th>방문</th><th>최근 방문</th><th>다음 예약</th><th>누적 금액</th><th>정액권</th><th>노쇼</th><th>메모</th>${withMsg ? "<th>문자</th>" : ""}</tr>` +
+    rows.slice(0, 1000).map(({ c, x }) => `<tr class="click" data-cust="${c.id}"><td><b>${esc(c.name)}</b>${x.due ? ' <span class="tag due">연락</span>' : ""}${isBirthMonth(c) ? ' <span class="tag birth">생일</span>' : ""}</td><td>${esc(c.phone)}</td>` +
+      `<td class="n">${x.visits}회</td><td class="c">${x.last ? x.last.slice(2).replace(/-/g, ".") + ` <small style="color:#888">${x.since ? x.since + "일 전" : "오늘"}</small>` : "-"}</td>` +
+      `<td class="c">${x.next ? x.next.d.slice(5).replace("-", "/") + " " + x.next.s : "-"}</td><td class="n">${won(x.spent)}</td><td class="n">${x.charged ? won(x.bal) : "-"}</td>` +
+      `<td class="c">${x.noshow ? `<span class="red">${x.noshow}</span>` : ""}</td><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.memo)}</td>` +
+      (withMsg ? `<td class="b"><button class="ghost sm" data-msg="${c.id}">문구 복사</button></td>` : "") + `</tr>`).join("") + "</table>"
+    : `<div class="empty">${DB.customers.length ? "조건에 맞는 고객이 없어요." : "등록된 고객이 없어요. 예약을 추가하면 고객이 자동으로 등록돼요."}</div>`;
+}
+["uQ", "uF", "uS"].forEach(id => $(id).addEventListener("input", renderCust));
+$("uList").addEventListener("click", e => {
+  const m = e.target.closest("[data-msg]");
+  if (m) { const c = custById(m.dataset.msg); return copyText(custMsg(c, custStats()[c.id], $("uF").value)); }
+  const tr = e.target.closest("[data-cust]"); if (tr) showCust(tr.dataset.cust);
+});
+$("uCopyAll").onclick = () => { const rows = custRows(), f = $("uF").value; if (!rows.length) return; copyText(rows.map(({ c, x }) => `${c.name} ${c.phone}\n${custMsg(c, x, f)}`).join("\n\n")); };
+$("uAdd").onclick = () => showCust(null);
+$("uCsv").onclick = () => { const cs = custStats();
+  download(`고객목록_${stamp8()}.csv`, csv([["이름", "연락처", "생일", "등록일", "방문 횟수", "첫 방문", "최근 방문", "다음 예약", "누적 시술 금액", "정액권 잔액", "노쇼", "메모"],
+    ...DB.customers.map(c => { const x = cs[c.id]; return [c.name, c.phone, c.birth, c.reg, x.visits, x.first, x.last, x.next ? x.next.d + " " + x.next.s : "", x.spent, x.charged ? x.bal : "", x.noshow, c.memo]; })]), "text/csv"); };
+$("uBulk").onclick = () => {
+  openModal(`<h3>엑셀에서 붙여넣어 고객 등록<span class="sp"></span><button class="ghost sm" data-close>닫기</button></h3>
+    <p class="hint" style="margin:0 0 8px">엑셀에서 아래 순서의 열을 복사(Ctrl+C)해서 붙여넣으세요(Ctrl+V). 첫 줄이 제목이면 자동으로 건너뛰어요. 이미 있는 전화번호는 건너뛰어요.<br><b>이름 · 연락처 · 생일(예: 03-15 또는 1990-03-15) · 메모</b></p>
+    <textarea id="bulkTx" rows="12" style="width:100%;font-family:Consolas,monospace;font-size:13px" placeholder="김민지&#9;010-1234-5678&#9;03-15&#9;두피 민감"></textarea>
+    <div id="bulkPrev" class="hint"></div>
+    <div class="toolbar" style="justify-content:flex-end;margin:8px 0 0"><button class="ghost" data-close>취소</button><button id="bulkSave">등록</button></div>`);
+  const parse = () => $("bulkTx").value.split(/\r?\n/).map(l => l.includes("\t") ? l.split("\t") : l.split(",")).map(c => c.map(x => x.trim())).filter(c => c[0] && c[0] !== "이름");
+  $("bulkTx").addEventListener("input", () => { const r = parse(); $("bulkPrev").textContent = r.length ? `${r.length}명을 읽었어요. 예: ${r[0][0]} ${r[0][1] || ""}` : ""; });
+  $("mBody").onclick = e => { if (e.target.dataset.close != null) closeModal(); };
+  $("bulkSave").onclick = () => {
+    const rows = parse(); if (!rows.length) return alert("붙여넣은 내용이 없어요.");
+    const have = new Set(DB.customers.map(c => digits(c.phone)).filter(Boolean)); let n = 0, skip = 0;
+    rows.forEach(c => {
+      const phone = telFmt(c[1] || ""); if (phone && have.has(digits(phone))) { skip++; return; }
+      const bm = /(\d{1,2})[-./](\d{1,2})$/.exec(c[2] || ""), birth = bm ? bm[1].padStart(2, "0") + "-" + bm[2].padStart(2, "0") : "";
+      DB.customers.push({ id: uid(), name: c[0].slice(0, 20), phone, birth: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(birth) ? birth : "", memo: (c[3] || "").slice(0, 300), reg: today() });
+      if (phone) have.add(digits(phone)); n++;
+    });
+    saveDB(); closeModal(); refreshAll(); alert(`${n}명을 등록했어요.${skip ? ` (이미 있는 번호 ${skip}명은 건너뛰었어요)` : ""}`);
+  };
+  $("bulkTx").focus();
+};
+function showCust(id) {
+  const isNew = !id, c = id ? custById(id) : { id: null, name: "", phone: "", birth: "", memo: "", reg: today() };
+  if (!c) return;
+  const x = id ? custStats()[id] : null;
+  const hist = id ? DB.bookings.filter(b => b.cust === id).sort((a, b) => bkSort(b, a)) : [];
+  const pre = id ? DB.prepaid.filter(p => p.cust === id).sort((a, b) => a.d < b.d ? 1 : -1) : [];
+  openModal(`<h3>${isNew ? "고객 추가" : esc(c.name) + "님"}${x && x.due ? ' <span class="tag due">연락할 고객</span>' : ""}${!isNew && isBirthMonth(c) ? ' <span class="tag birth">이번 달 생일</span>' : ""}<span class="sp"></span><button class="ghost sm" data-close>닫기</button></h3>
+    ${x ? `<div class="kv"><div>방문<b>${x.visits}회</b></div><div>누적 시술 금액<b>${won(x.spent)}원</b></div><div>최근 방문<b>${x.last ? x.last.slice(2).replace(/-/g, ".") + ` (${x.since ? x.since + "일 전" : "오늘"})` : "-"}</b></div>
+      <div>다음 예약<b>${x.next ? x.next.d.slice(5).replace("-", "/") + " " + x.next.s : "-"}</b></div><div>정액권 잔액<b>${x.charged ? won(x.bal) + "원" : "-"}</b></div>
+      <div>노쇼 · 취소<b class="${x.noshow ? "red" : ""}">${x.noshow} · ${x.cancel}</b></div><div>첫 방문<b>${x.first ? x.first.slice(2).replace(/-/g, ".") : "-"}</b></div><div>등록일<b>${c.reg.slice(2).replace(/-/g, ".")}</b></div></div>` : ""}
+    <div class="f3"><label class="f">이름 *<input id="u_name" value="${esc(c.name)}" maxlength="20"></label><label class="f">연락처<input id="u_phone" value="${esc(c.phone)}" inputmode="tel" maxlength="20" placeholder="010-0000-0000"></label>
+      <label class="f">생일 (월-일)<input id="u_birth" value="${esc(c.birth)}" maxlength="5" placeholder="예: 03-15"></label></div>
+    <label class="f">고객 메모 (모발 · 피부 상태, 선호 스타일, 알레르기 등)<textarea id="u_memo" rows="2" maxlength="300">${esc(c.memo)}</textarea></label>
+    <div class="toolbar">${isNew ? "" : `<button class="danger" id="u_del">고객 삭제</button><button class="ghost" id="u_book">예약 잡기</button><button class="ghost" id="u_msg">재방문 문구 복사</button>`}<span class="sp"></span><button id="u_save">${isNew ? "등록" : "정보 저장"}</button></div>
+    ${isNew ? "" : `
+    <h3 style="font-size:15px;margin-top:14px">정액권 · 선불 <span class="sp"></span></h3>
+    <div class="f4"><label class="f">충전일<input type="date" id="p_d" value="${today()}"></label><label class="f">받은 금액 (원)<input id="p_paid" class="num" inputmode="numeric" placeholder="300,000"></label>
+      <label class="f">충전 금액 (원, 보너스 포함)<input id="p_amt" class="num" inputmode="numeric" placeholder="330,000"></label><div class="f">&nbsp;<button id="p_add" style="width:100%;margin-top:3px">충전 기록</button></div></div>
+    ${pre.length ? `<table class="list" style="margin-bottom:10px"><tr><th>날짜</th><th>받은 금액</th><th>충전 금액</th><th>메모</th><th></th></tr>${pre.map(p => `<tr><td>${p.d}</td><td class="n">${won(p.paid)}</td><td class="n">${won(p.amt)}</td><td>${esc(p.memo)}</td><td class="b"><button class="danger sm" data-pdel="${p.id}">삭제</button></td></tr>`).join("")}</table>` : `<p class="hint" style="margin:0 0 10px">정액권을 충전하면 예약 완료 시 결제수단 '정액권'으로 차감돼요.</p>`}
+    <h3 style="font-size:15px;margin-top:6px">방문 · 예약 기록 (${hist.length}건)</h3>
+    <div style="max-height:300px;overflow-y:auto">${hist.length ? `<table class="list"><tr><th>날짜</th><th>시간</th><th>시술</th><th>담당</th><th>금액</th><th>결제</th><th>상태</th><th>메모</th></tr>` +
+      hist.map(b => `<tr class="click" data-bk="${b.id}"><td>${b.d.slice(2).replace(/-/g, ".")}</td><td class="c">${b.s}</td><td>${esc(b.title)}</td><td>${esc(staffName(b.staff))}</td><td class="n">${won(b.price)}</td><td class="c">${b.st === "done" ? esc(b.pay) : ""}</td><td class="c"><span class="tag ${b.st}">${ST[b.st]}</span></td><td>${esc(b.memo)}</td></tr>`).join("") + "</table>"
+      : `<div class="empty">기록이 없어요.</div>`}</div>`}`);
+  $("u_phone").addEventListener("change", () => { $("u_phone").value = telFmt($("u_phone").value); });
+  const read = () => {
+    const name = $("u_name").value.trim(); if (!name) { $("u_name").focus(); alert("이름을 입력해 주세요."); return null; }
+    let birth = $("u_birth").value.trim().replace(/[./]/g, "-"); const bm = /^(\d{1,2})-(\d{1,2})$/.exec(birth);
+    birth = bm ? bm[1].padStart(2, "0") + "-" + bm[2].padStart(2, "0") : "";
+    if ($("u_birth").value.trim() && !/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(birth)) { alert("생일은 '03-15'처럼 월-일로 입력해 주세요."); return null; }
+    const phone = telFmt($("u_phone").value);
+    if (phone && DB.customers.some(z => z.id !== c.id && digits(z.phone) === digits(phone)) && !confirm("같은 연락처의 고객이 이미 있어요. 그래도 저장할까요?")) return null;
+    return { name: name.slice(0, 20), phone, birth, memo: $("u_memo").value.trim().slice(0, 300) };
+  };
+  $("u_save").onclick = () => {
+    const o = read(); if (!o) return;
+    if (isNew) { const n = { id: uid(), reg: today(), ...o }; DB.customers.push(n); saveDB(); refreshAll(); showCust(n.id); toast("고객을 등록했어요."); }
+    else { Object.assign(c, o); saveDB(); refreshAll(); showCust(c.id); toast("저장했어요."); }
+  };
+  $("mBody").onclick = e => {
+    const t = e.target;
+    if (t.dataset.close != null) return closeModal();
+    if (t.dataset.pdel) { if (confirm("이 충전 기록을 삭제할까요?")) { DB.prepaid = DB.prepaid.filter(p => p.id !== t.dataset.pdel); saveDB(); refreshAll(); showCust(id); } return; }
+    const tr = t.closest("[data-bk]"); if (tr) { closeModal(); editBooking(tr.dataset.bk); }
+  };
+  if (isNew) { $("u_name").focus(); return; }
+  ["p_paid", "p_amt"].forEach(k => $(k).addEventListener("change", () => fmtInput($(k))));
+  $("p_paid").addEventListener("input", () => { if (!$("p_amt").dataset.touched) $("p_amt").value = $("p_paid").value; });
+  $("p_amt").addEventListener("input", () => { $("p_amt").dataset.touched = "1"; });
+  $("p_add").onclick = () => {
+    const paid = Math.max(0, num($("p_paid").value)), amt = num($("p_amt").value) || paid, d = $("p_d").value;
+    if (!amt) return alert("충전 금액을 입력해 주세요.");
+    if (!isDate(d)) return alert("충전일을 입력해 주세요.");
+    DB.prepaid.push({ id: uid(), cust: c.id, d, paid, amt, memo: amt !== paid ? `${won(paid)}원 결제 + ${won(amt - paid)}원 추가` : "" });
+    saveDB(); refreshAll(); showCust(c.id); toast("정액권 충전을 기록했어요.");
+  };
+  $("u_del").onclick = () => {
+    const n = DB.bookings.filter(b => b.cust === c.id).length;
+    if (!confirm(`'${c.name}' 고객을 삭제할까요?${n ? `\n이 고객의 예약 · 방문 기록 ${n}건과 정액권 기록도 함께 삭제돼요.` : ""} 되돌릴 수 없어요.`)) return;
+    DB.customers = DB.customers.filter(z => z !== c); DB.bookings = DB.bookings.filter(b => b.cust !== c.id); DB.prepaid = DB.prepaid.filter(p => p.cust !== c.id);
+    saveDB(); closeModal(); refreshAll();
+  };
+  $("u_book").onclick = () => { const xx = custStats()[c.id], lb = xx.lastB; closeModal(); editBooking(null, lb ? { cust: c.id, menu: lb.menu, title: lb.title, min: lb.min, price: lb.price, staff: lb.staff, d: CUR < today() ? today() : CUR } : { cust: c.id, d: CUR < today() ? today() : CUR }); };
+  $("u_msg").onclick = () => { const xx = custStats()[c.id]; if (!xx.lastB) return alert("완료된 방문 기록이 없어서 재방문 문구를 만들 수 없어요."); copyText(fillTpl(DB.settings.tplRevisit, c, xx.lastB, { 경과: xx.since })); };
+}
+
+/* =====================================================================
+   7. 매출 · 통계
+   ===================================================================== */
+function setRange(k) {
+  const t = today(), ym = ymOf(t);
+  if (k === "this") { $("rFrom").value = ym + "-01"; $("rTo").value = monthEnd(ym); }
+  if (k === "last") { const p = ymAdd(ym, -1); $("rFrom").value = p + "-01"; $("rTo").value = monthEnd(p); }
+  if (k === "3m") { $("rFrom").value = ymAdd(ym, -2) + "-01"; $("rTo").value = monthEnd(ym); }
+  if (k === "year") { $("rFrom").value = t.slice(0, 4) + "-01-01"; $("rTo").value = t.slice(0, 4) + "-12-31"; }
+}
+function periodStat(f, t) {
+  const r = { rev: 0, cnt: 0, preUse: 0, chargePaid: 0, noshow: 0, cancel: 0, byMenu: {}, byPay: {}, byStaff: {}, byDow: [0, 0, 0, 0, 0, 0, 0], custs: new Set() };
+  DB.bookings.forEach(b => {
+    if (b.d < f || b.d > t) return;
+    const st = r.byStaff[b.staff] || (r.byStaff[b.staff] = { cnt: 0, rev: 0, noshow: 0, custs: new Set() });
+    if (b.st === "done") {
+      r.rev += b.price; r.cnt++; r.custs.add(b.cust); r.byDow[dow(dn(b.d))]++;
+      r.byMenu[b.title] = (r.byMenu[b.title] || 0) + b.price; r.byPay[b.pay] = (r.byPay[b.pay] || 0) + b.price;
+      if (b.pay === "정액권") r.preUse += b.price;
+      st.cnt++; st.rev += b.price; st.custs.add(b.cust);
+    } else if (b.st === "noshow") { r.noshow++; st.noshow++; }
+    else if (b.st === "cancel") r.cancel++;
+  });
+  DB.prepaid.forEach(p => { if (p.d >= f && p.d <= t) r.chargePaid += p.paid; });
+  r.real = r.rev - r.preUse + r.chargePaid;
+  return r;
+}
+function renderStat() {
+  if (!isDate($("rFrom").value) || !isDate($("rTo").value)) setRange("this");
+  if ($("rFrom").value > $("rTo").value) [$("rFrom").value, $("rTo").value] = [$("rTo").value, $("rFrom").value];
+  const f = $("rFrom").value, t = $("rTo").value, r = periodStat(f, t), cs = custStats();
+  let fresh = 0; r.custs.forEach(id => { const x = cs[id]; if (x && x.first >= f) fresh++; });
+  $("rTitle").textContent = `${DB.settings.shop} 매출 보고서 (${f} ~ ${t})`;
+  $("rCards").innerHTML =
+    `<div class="card"><div class="l">시술 매출</div><div class="v">${won(r.rev)}원</div><div class="s">완료 ${r.cnt}건</div></div>` +
+    `<div class="card"><div class="l">객단가</div><div class="v">${won(r.cnt ? r.rev / r.cnt : 0)}원</div><div class="s">시술 매출 ÷ 완료 건수</div></div>` +
+    `<div class="card"><div class="l">실제 입금</div><div class="v">${won(r.real)}원</div><div class="s">정액권 사용 ${man(r.preUse)} 제외</div></div>` +
+    `<div class="card"><div class="l">방문 고객</div><div class="v">${r.custs.size}명</div><div class="s">신규 ${fresh} · 재방문 ${r.custs.size - fresh}</div></div>` +
+    `<div class="card"><div class="l">노쇼 · 취소</div><div class="v ${r.noshow ? "red" : ""}">${r.noshow} · ${r.cancel}건</div><div class="s">노쇼율 ${pct(r.noshow, r.cnt + r.noshow)}%</div></div>` +
+    `<div class="card"><div class="l">정액권 충전</div><div class="v">${won(r.chargePaid)}원</div><div class="s">받은 금액 기준</div></div>`;
+  const endYm = ymOf(t), months = Array.from({ length: 12 }, (_, k) => ymAdd(endYm, k - 11)), mv = [], rv = [];
+  months.forEach(ym => { const s = periodStat(ym + "-01", monthEnd(ym)); mv.push(s.rev); rv.push(s.real); });
+  $("rChart").innerHTML = barChart([{ n: "시술 매출", c: "#2F5597", v: mv }, { n: "실제 입금", c: "#ED7D31", v: rv }], months.map(m => +m.slice(5) + "월"), { h: 250 });
+  $("rMenu").innerHTML = hbars(Object.keys(r.byMenu).map(k => ({ n: k, v: r.byMenu[k] })).sort((a, b) => b.v - a.v).slice(0, 8), r.rev);
+  $("rPay").innerHTML = hbars(Object.keys(r.byPay).map(k => ({ n: k, v: r.byPay[k] })).sort((a, b) => b.v - a.v), r.rev);
+  $("rDow").innerHTML = hbars([1, 2, 3, 4, 5, 6, 0].map(w => ({ n: WD[w] + "요일", v: r.byDow[w] })), r.cnt, "건");
+  const ids = DB.settings.staff.map(s => s.id).concat(Object.keys(r.byStaff).filter(k => !staffById(k)));
+  const srows = ids.map(id => ({ id, s: r.byStaff[id] || { cnt: 0, rev: 0, noshow: 0, custs: new Set() } }));
+  $("rStaff").innerHTML = `<table class="list"><tr><th>담당자</th><th>완료 건수</th><th>시술 매출</th><th>매출 비중</th><th>객단가</th><th>고객 수</th><th>노쇼</th></tr>` +
+    srows.map(({ id, s }) => `<tr><td><span class="dot" style="background:${staffColor(id)}"></span>${esc(staffName(id))}</td><td class="n">${s.cnt}건</td><td class="n">${won(s.rev)}원</td><td class="n">${pct(s.rev, r.rev)}%</td><td class="n">${won(s.cnt ? s.rev / s.cnt : 0)}원</td><td class="n">${s.custs.size}명</td><td class="n">${s.noshow}</td></tr>`).join("") +
+    `<tr class="sum"><td>합계</td><td class="n">${r.cnt}건</td><td class="n">${won(r.rev)}원</td><td class="n">100%</td><td class="n">${won(r.cnt ? r.rev / r.cnt : 0)}원</td><td class="n">${r.custs.size}명</td><td class="n">${r.noshow}</td></tr></table>`;
+}
+["rFrom", "rTo"].forEach(id => $(id).addEventListener("change", renderStat));
+document.querySelectorAll("[data-rq]").forEach(b => b.onclick = () => { setRange(b.dataset.rq); renderStat(); });
+$("rPrint").onclick = () => doPrint(`매출보고서_${$("rFrom").value}_${$("rTo").value}`);
+$("rCsv").onclick = () => {
+  const f = $("rFrom").value, t = $("rTo").value;
+  download(`예약내역_${f}_${t}.csv`, csv([["날짜", "시작", "종료", "고객", "연락처", "시술", "담당자", "금액", "결제수단", "상태", "메모"],
+    ...DB.bookings.filter(b => b.d >= f && b.d <= t).sort(bkSort).map(b => { const c = custById(b.cust); return [b.d, b.s, tf(endOf(b)), c ? c.name : "", c ? c.phone : "", b.title, staffName(b.staff), b.price, b.st === "done" ? b.pay : "", ST[b.st], b.memo]; })]), "text/csv");
+};
+
+/* =====================================================================
+   8. 설정
+   ===================================================================== */
+function renderSettings() {
+  const s = DB.settings;
+  document.querySelectorAll("[data-s]").forEach(el => { el.value = s[el.dataset.s] ?? ""; });
+  $("sHideCancel").checked = s.hideCancel;
+  $("stList").innerHTML = s.staff.map((x, k) => `<div class="setrow staff"><input data-stf="${k}" data-k="name" value="${esc(x.name)}" maxlength="20" placeholder="담당자 이름"><input type="color" data-stf="${k}" data-k="color" value="${x.color}"><button class="danger sm" data-stdel="${k}">삭제</button></div>`).join("");
+  $("mnList").innerHTML = s.menus.map((m, k) => `<div class="setrow menu"><input data-mn="${k}" data-k="cat" value="${esc(m.cat)}" maxlength="20" placeholder="분류"><input data-mn="${k}" data-k="name" value="${esc(m.name)}" maxlength="30" placeholder="시술명">` +
+    `<input class="num" data-mn="${k}" data-k="min" value="${m.min}" inputmode="numeric"><input class="num" data-mn="${k}" data-k="price" value="${won(m.price)}" inputmode="numeric"><input class="num" data-mn="${k}" data-k="cycle" value="${m.cycle}" inputmode="numeric"><button class="danger sm" data-mndel="${k}">삭제</button></div>`).join("");
+}
+$("tab-settings").addEventListener("input", e => {
+  const el = e.target, s = DB.settings;
+  if (el.dataset.s) {
+    const k = el.dataset.s;
+    if (k === "open" || k === "close") { if (!isTime(el.value)) return; const o = k === "open" ? el.value : s.open, c = k === "close" ? el.value : s.close; if (tm(c) <= tm(o)) return; s[k] = el.value; }
+    else if (k === "step") s.step = +el.value;
+    else s[k] = el.value.slice(0, k === "shop" ? 40 : 300);
+    if (k === "shop") $("hTitle").textContent = `${s.shop || "내 가게"} 예약 · 고객 관리`;
+  }
+  else if (el.id === "sHideCancel") s.hideCancel = el.checked;
+  else if (el.dataset.stf) { const x = s.staff[+el.dataset.stf]; x[el.dataset.k] = el.dataset.k === "name" ? el.value.slice(0, 20) : el.value; }
+  else if (el.dataset.mn) { const m = s.menus[+el.dataset.mn], k = el.dataset.k; if (k === "cat" || k === "name") m[k] = el.value.slice(0, k === "cat" ? 20 : 30); else if (k === "price") m.price = Math.max(0, num(el.value)); else if (k === "min") m.min = clampMin(el.value); else m.cycle = Math.max(0, Math.round(num(el.value))); }
+  else return;
+  saveDB();
+});
+$("tab-settings").addEventListener("change", e => { if (e.target.dataset.k === "price") fmtInput(e.target); if (e.target.dataset.k === "min") e.target.value = clampMin(e.target.value); });
+$("tab-settings").addEventListener("click", e => {
+  const s = DB.settings, t = e.target;
+  if (t.dataset.stdel != null) { if (s.staff.length <= 1) return alert("담당자는 한 명 이상 있어야 해요."); const x = s.staff[+t.dataset.stdel]; if (!confirm(`'${x.name}' 담당자를 삭제할까요? (예약 기록은 남고, 예약표에서는 첫 번째 담당자 칸에 표시돼요)`)) return; s.staff.splice(+t.dataset.stdel, 1); }
+  else if (t.dataset.mndel != null) { if (s.menus.length <= 1) return alert("시술 메뉴는 하나 이상 있어야 해요."); if (!confirm(`'${s.menus[+t.dataset.mndel].name}' 메뉴를 삭제할까요? (예약 기록은 그대로 남아요)`)) return; s.menus.splice(+t.dataset.mndel, 1); }
+  else if (t.id === "stAdd") s.staff.push({ id: uid(), name: "새 담당자", color: COLORS[s.staff.length % COLORS.length] });
+  else if (t.id === "mnAdd") s.menus.push({ id: uid(), name: "새 시술", cat: s.menus.length ? s.menus[s.menus.length - 1].cat : "", min: 60, price: 0, cycle: 30 });
+  else return;
+  saveDB(); renderSettings();
+});
+$("bExport").onclick = () => download(`예약고객관리_백업_${stamp8()}.json`, JSON.stringify(DB), "application/json");
+$("bImport").onclick = () => $("importFile").click();
+$("importFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!d || !d.settings || !Array.isArray(d.customers)) throw new Error();
+    const n = normalize(d);
+    if (!confirm(`백업 파일의 고객 ${n.customers.length}명, 예약 ${n.bookings.length}건으로 현재 데이터를 바꿀까요?`)) return;
+    DB = n; saveDB(); refreshAll(); alert("불러왔어요.");
+  } catch (err) { alert("올바른 백업 파일이 아니에요."); }
+};
+$("bLogout").onclick = () => { if (confirm("이 브라우저에서 라이선스를 해제할까요? (데이터는 남아 있어요)")) { localStorage.removeItem(LS_LIC); location.reload(); } };
+$("bWipeBk").onclick = () => {
+  if (!confirm(`예약 · 방문 기록 ${DB.bookings.length}건과 정액권 기록을 모두 삭제할까요? 고객 정보와 설정은 남아요. 되돌릴 수 없어요.`)) return;
+  DB.bookings = []; DB.prepaid = []; saveDB(); refreshAll(); alert("삭제했어요.");
+};
+$("bWipeAll").onclick = () => {
+  if (!confirm(`고객 ${DB.customers.length}명과 예약 ${DB.bookings.length}건을 모두 삭제할까요? (상호 · 담당자 · 시술 메뉴 설정은 남아요) 되돌릴 수 없어요.`)) return;
+  DB.customers = []; DB.bookings = []; DB.prepaid = []; saveDB(); refreshAll(); alert("삭제했어요.");
+};
+
+/* =====================================================================
+   9. 탭 · 시작
+   ===================================================================== */
+let TAB = "cal";
+function showTab(name) {
+  TAB = name;
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  ["cal", "cust", "stat", "settings"].forEach(n => $("tab-" + n).classList.toggle("hidden", n !== name));
+  refreshAll();
+}
+function refreshAll() {
+  $("hTitle").textContent = `${DB.settings.shop || "내 가게"} 예약 · 고객 관리`;
+  if (TAB === "cal") renderCal();
+  if (TAB === "cust") renderCust();
+  if (TAB === "stat") renderStat();
+  if (TAB === "settings") renderSettings();
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+setInterval(() => { if (TAB === "cal" && !document.hidden && $("modal").classList.contains("hidden")) renderCal(); }, 5 * 60000);
+function startApp(id) {
+  $("gate").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("licId").textContent = id;
+  loadDB();
+  CUR = today(); VIEW = DB.settings.staff.length > 4 ? "week" : "day";
+  setRange("this");
+  showTab("cal");
+}
+boot();
+</script>
+</body>
+</html>
