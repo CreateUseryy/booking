@@ -93,6 +93,7 @@
   .ccol { position:relative; border-left:1px solid var(--line); cursor:copy; }
   .ccol.past { background-color:#FAFAFB; }
   .bk { position:absolute; border-radius:5px; padding:2px 5px; font-size:11.5px; line-height:1.3; color:#fff; overflow:hidden; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.18); z-index:2; }
+  .bk.short { white-space:nowrap; text-overflow:ellipsis; }
   .bk:hover { z-index:4; box-shadow:0 2px 8px rgba(0,0,0,.3); }
   .bk b { font-size:12px; }
   .bk.done { opacity:.55; }
@@ -549,9 +550,12 @@ function sampleData() {
   const memos = ["두피 민감 · 저자극 약제", "앞머리 짧게 싫어함", "주차 필요", "커피 대신 따뜻한 차", "지난번 컬 만족", "", "", "", "", ""];
   const free = (d, staff, s, min) => !db.bookings.some(b => b.d === d && b.staff === staff && b.st !== "cancel" && tm(b.s) < s + min && s < tm(b.s) + b.min);
   const menu = id => S.menus.find(m => m.id === id);
+  const visits = {};
   const add = (x, n, mid, forceBook) => {
     const m = menu(mid), d = ds(n), w = dow(n);
     if (w === 1 && !forceBook) return false; // 월요일 휴무 예시
+    const vs = visits[x.c.id] || (visits[x.c.id] = []);
+    if (vs.some(v => Math.abs(v - n) < 10)) return false; // 같은 손님이 며칠 사이 두 번 오지 않게
     for (let k = 0; k < 12; k++) {
       const s = tm(S.open) + Math.floor(r() * ((tm(S.close) - tm(S.open) - m.min) / 30 + 1)) * 30;
       const staff = k < 6 ? x.staff : S.staff[Math.floor(r() * 3)].id;
@@ -559,6 +563,7 @@ function sampleData() {
       let st = "book";
       if (n < T || (n === T && s + m.min <= nowMin())) { const q = r(); st = q < 0.9 ? "done" : q < 0.95 ? "cancel" : "noshow"; }
       db.bookings.push({ id: uid() + db.bookings.length, d, s: tf(s), min: m.min, menu: m.id, title: m.name, staff, cust: x.c.id, st, price: m.price, pay: "카드", memo: "" });
+      vs.push(n);
       return true;
     }
     return false;
@@ -573,7 +578,7 @@ function sampleData() {
     if (!x.c.reg) x.c.reg = ds(x.start);
     if (r() < 0.3) x.c.memo = memos[Math.floor(r() * memos.length)];
   });
-  for (let n = T; n <= T + 3; n++) for (let k = 0; k < 6; k++) { const x = custs[Math.floor(r() * custs.length)]; if (x.stop > T) add(x, n, x.pm); }
+  for (let n = T; n <= T + 3; n++) for (let k = 0; k < 10; k++) { const x = custs[Math.floor(r() * custs.length)]; if (x.stop > T) add(x, n, x.pm); }
   // 결제수단 · 정액권
   const bal = {};
   custs.filter(x => x.pre).forEach(x => {
@@ -739,7 +744,7 @@ function renderCal() {
     let inner = laneLayout(per[i]).map(({ b, lane, n }) => {
       const cu = custById(b.cust), top = px(tm(b.s)), h = Math.max(18, b.min * PXM - 2);
       const tip = `${b.s}~${tf(endOf(b))} ${cu ? cu.name : ""} · ${b.title} · ${staffName(b.staff)} · ${ST[b.st]}${b.memo ? " · " + b.memo : ""}`;
-      return `<div class="bk ${b.st}" data-bk="${b.id}" title="${esc(tip)}" style="top:${top + 1}px;height:${h}px;left:calc(${lane / n * 100}% + 2px);width:calc(${100 / n}% - 4px);background:${staffColor(b.staff)}">` +
+      return `<div class="bk ${b.st}${h < 36 ? " short" : ""}" data-bk="${b.id}" title="${esc(tip)}" style="top:${top + 1}px;height:${h}px;left:calc(${lane / n * 100}% + 2px);width:calc(${100 / n}% - 4px);background:${staffColor(b.staff)}">` +
         `${b.st === "done" ? "✓ " : b.st === "noshow" ? "노쇼 " : ""}<b>${esc(cu ? cu.name : "?")}</b> ${b.s}${h < 36 ? " · " : "<br>"}${esc(b.title)}${VIEW === "week" ? " · " + esc(staffName(b.staff)) : ""}</div>`;
     }).join("");
     if (c.d === T) { const nm = nowMin(); if (nm >= lo && nm <= hi) inner += `<div class="nowline" style="top:${px(nm)}px"></div>`; }
@@ -928,7 +933,7 @@ function editBooking(id, preset) {
     if (hit.length && ST_SEL !== "cancel" && !confirm("같은 담당자에게 겹치는 예약이 있어요. 그래도 저장할까요?")) return;
     const price = Math.max(0, num($("b_price").value)), pay = $("b_pay").value;
     if (c && ST_SEL === "done" && pay === "정액권") { const bal = prepaidBal(c.id, b.id); if (price > bal && !confirm(`정액권 잔액(${won(bal)}원)보다 금액이 커요. 그래도 정액권으로 저장할까요?`)) return; }
-    if (!c) { c = { id: uid(), name: name.slice(0, 20), phone, birth: "", memo: "", reg: d }; DB.customers.push(c); }
+    if (!c) { c = { id: uid(), name: name.slice(0, 20), phone, birth: "", memo: "", reg: d < today() ? d : today() }; DB.customers.push(c); }
     else if (phone && phone !== c.phone && !$("b_phone").dataset.auto) { if (!c.phone || confirm(`${c.name}님 연락처를 ${phone}(으)로 바꿀까요?`)) c.phone = phone; }
     const o = { d, s, min: clampMin($("b_min").value), menu: $("b_menu").value, title: ($("b_title").value.trim() || "시술").slice(0, 40), staff: $("b_staff").value, cust: c.id, st: ST_SEL, price, pay, memo: $("b_memo").value.trim().slice(0, 200) };
     if (id) Object.assign(b, o); else DB.bookings.push({ id: uid(), ...o });
